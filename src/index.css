@@ -484,6 +484,114 @@ th {
   padding: .55rem .75rem;
 }
 
+.companies-page,
+.company-detail-page {
+  max-width: 1120px;
+  width: calc(100% - 2rem);
+  margin: 2rem auto;
+}
+
+.company-filter {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.company-filter label {
+  display: grid;
+  gap: .35rem;
+  font-weight: 700;
+}
+
+.company-filter select {
+  min-width: 220px;
+  font: inherit;
+  padding: .7rem;
+  border: 1px solid #b9c4c0;
+  border-radius: .5rem;
+  background: #fff;
+}
+
+.company-detail-card,
+.company-contacts,
+.company-related {
+  margin-bottom: 1rem;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #dde5e1;
+  border-radius: .75rem;
+}
+
+.company-detail-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.company-detail-card dl div {
+  padding-bottom: .65rem;
+  border-bottom: 1px solid #edf1ef;
+}
+
+.company-detail-card dt {
+  color: #64736e;
+  font-size: .85rem;
+}
+
+.company-detail-card dd {
+  margin: .25rem 0 0;
+  font-weight: 700;
+}
+
+.company-contacts ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.company-contacts li a {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem;
+  border: 1px solid #edf1ef;
+  border-radius: .65rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.company-contacts li a:hover,
+.company-contacts li a:focus-visible {
+  border-color: var(--or);
+  background: #fffdf7;
+}
+
+.company-contacts img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #edf1ef;
+}
+
+.company-contacts li span {
+  display: grid;
+}
+
+.company-contacts small {
+  color: #64736e;
+}
+
+.company-related p {
+  margin-bottom: 0;
+  color: #64736e;
+}
+
 @media (max-width: 768px) {
   .topbar-main {
     min-height: 64px;
@@ -564,6 +672,19 @@ th {
 
   .client-detail-card dl,
   .client-form {
+    grid-template-columns: 1fr;
+  }
+
+  .company-filter {
+    justify-content: stretch;
+  }
+
+  .company-filter select {
+    width: 100%;
+  }
+
+  .company-detail-card dl,
+  .company-contacts ul {
     grid-template-columns: 1fr;
   }
 }

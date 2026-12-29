@@ -4,6 +4,8 @@ import { LoginPage } from './features/auth/LoginPage'
 import { ClientsPage } from './features/clients/ClientsPage'
 import { ClientDetailPage } from './features/clients/ClientDetailPage'
 import { ClientFormPage } from './features/clients/ClientFormPage'
+import { CompaniesPage } from './features/companies/CompaniesPage'
+import { CompanyDetailPage } from './features/companies/CompanyDetailPage'
 
 function Dashboard() {
   return (
@@ -55,7 +57,8 @@ export default function App() {
           <Route path="/clients/:id/modifier" element={<ClientEditRoute />} />
           <Route path="/clients/:id" element={<ClientDetailPage />} />
           <Route path="/analyses" element={<TemporaryPage titre="Analyses" />} />
-          <Route path="/entreprises" element={<TemporaryPage titre="Entreprises" />} />
+          <Route path="/entreprises" element={<CompaniesPage />} />
+          <Route path="/entreprises/:id" element={<CompanyDetailPage />} />
           <Route path="/pipeline" element={<TemporaryPage titre="Pipeline" />} />
           <Route path="/devis" element={<TemporaryPage titre="Devis" />} />
           <Route path="/produits" element={<TemporaryPage titre="Produits" />} />
