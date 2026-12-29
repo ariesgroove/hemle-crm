@@ -21,6 +21,17 @@ function Message({ titre }: { titre: string }) {
   )
 }
 
+function TemporaryPage({ titre }: { titre: string }) {
+  return (
+    <main className="temporary-page">
+      <p className="eyebrow">Écran provisoire</p>
+      <h1>{titre}</h1>
+      <p>Cette interface sera complétée dans la prochaine étape.</p>
+      <Link to="/tableau-de-bord">Retour au tableau de bord</Link>
+    </main>
+  )
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -30,6 +41,13 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/tableau-de-bord" element={<Dashboard />} />
           <Route path="/clients" element={<ClientsPage />} />
+          <Route path="/analyses" element={<TemporaryPage titre="Analyses" />} />
+          <Route path="/entreprises" element={<TemporaryPage titre="Entreprises" />} />
+          <Route path="/pipeline" element={<TemporaryPage titre="Pipeline" />} />
+          <Route path="/devis" element={<TemporaryPage titre="Devis" />} />
+          <Route path="/produits" element={<TemporaryPage titre="Produits" />} />
+          <Route path="/taches" element={<TemporaryPage titre="Tâches" />} />
+          <Route path="/parametres" element={<TemporaryPage titre="Paramètres" />} />
           <Route path="/403" element={<Message titre="403 : accès refusé" />} />
         </Route>
         <Route element={<ProtectedRoute role="admin" />}>

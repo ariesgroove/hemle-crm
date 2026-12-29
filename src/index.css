@@ -209,6 +209,17 @@ button.secondary { background: transparent; color: var(--vert); border: 1px soli
   display: none;
 }
 
+.temporary-page {
+  max-width: 1120px;
+  width: calc(100% - 2rem);
+  min-height: 320px;
+  place-content: center;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #dde5e1;
+  border-radius: .75rem;
+}
+
 .clients-page {
   max-width: 1120px;
   width: calc(100% - 2rem);
@@ -392,5 +403,41 @@ th {
 
   .table-pagination div {
     justify-content: space-between;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar-main {
+    gap: .5rem;
+    padding-inline: .5rem;
+  }
+
+  .brand {
+    font-size: 1rem;
+  }
+
+  .mobile-menu-button {
+    min-height: 44px;
+  }
+
+  .profile-actions {
+    gap: .35rem;
+  }
+
+  .profile img,
+  .profile > span {
+    width: 34px;
+    height: 34px;
+  }
+
+  .logout-button {
+    min-height: 44px;
+    padding-inline: .55rem;
+  }
+
+  .breadcrumb,
+  .temporary-page,
+  .clients-page {
+    padding-inline: .5rem;
   }
 }

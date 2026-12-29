@@ -7,36 +7,43 @@ const MEGA_MENU = [
     label: 'Pilotage',
     items: [
       { label: 'Tableau de bord', to: '/tableau-de-bord' },
+      { label: 'Analyses', to: '/analyses' },
     ],
   },
   {
     label: 'Clients',
     items: [
-      { label: 'Liste des clients', to: '/clients' },
-      { label: 'Entreprises', to: null },
+      { label: 'Clients', to: '/clients' },
+      { label: 'Entreprises', to: '/entreprises' },
     ],
   },
   {
     label: 'Commerce',
     items: [
-      { label: 'Pipeline', to: null },
-      { label: 'Devis', to: null },
-      { label: 'Produits', to: null },
+      { label: 'Pipeline', to: '/pipeline' },
+      { label: 'Devis', to: '/devis' },
+      { label: 'Produits', to: '/produits' },
     ],
   },
   {
     label: 'Organisation',
     items: [
-      { label: 'Tâches', to: null },
-      { label: 'Analyses', to: null },
-      { label: 'Paramètres', to: null },
+      { label: 'Tâches', to: '/taches' },
+      { label: 'Paramètres', to: '/parametres' },
     ],
   },
 ] as const
 
 const BREADCRUMB_LABELS: Record<string, string> = {
   '/tableau-de-bord': 'Tableau de bord',
+  '/analyses': 'Analyses',
   '/clients': 'Clients',
+  '/entreprises': 'Entreprises',
+  '/pipeline': 'Pipeline',
+  '/devis': 'Devis',
+  '/produits': 'Produits',
+  '/taches': 'Tâches',
+  '/parametres': 'Paramètres',
   '/403': 'Accès refusé',
   '/administration': 'Administration',
 }
@@ -93,18 +100,14 @@ export function Layout() {
                 </summary>
                 <div className="mega-menu-panel">
                   {section.items.map((item) => (
-                    item.to ? (
-                      <Link
-                        key={item.label}
-                        to={item.to}
-                        onClick={() => setMobileOpen(false)}
-                        aria-current={location.pathname === item.to ? 'page' : undefined}
-                      >
-                        {item.label}
-                      </Link>
-                    ) : (
-                      <span key={item.label} aria-disabled="true">{item.label}</span>
-                    )
+                    <Link
+                      key={item.label}
+                      to={item.to}
+                      onClick={() => setMobileOpen(false)}
+                      aria-current={location.pathname === item.to ? 'page' : undefined}
+                    >
+                      {item.label}
+                    </Link>
                   ))}
                 </div>
               </details>
