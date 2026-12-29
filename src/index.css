@@ -592,6 +592,221 @@ th {
   color: #64736e;
 }
 
+.pipeline-page,
+.opportunity-detail-page,
+.opportunity-form-page {
+  max-width: 1120px;
+  width: calc(100% - 2rem);
+  margin: 2rem auto;
+}
+
+.kanban {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(220px, 1fr));
+  gap: .75rem;
+  overflow-x: auto;
+  padding-bottom: 1rem;
+}
+
+.kanban-column {
+  min-height: 420px;
+  padding: .75rem;
+  background: #edf1ef;
+  border: 1px solid #dde5e1;
+  border-radius: .75rem;
+}
+
+.kanban-gagné {
+  background: #edf7ef;
+}
+
+.kanban-perdu {
+  background: #faf0f0;
+}
+
+.kanban-column > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.kanban-column h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.kanban-column header strong {
+  font-size: .78rem;
+  color: #64736e;
+}
+
+.column-count {
+  margin: .35rem 0 .75rem;
+  color: #64736e;
+  font-size: .82rem;
+}
+
+.kanban-cards {
+  display: grid;
+  gap: .65rem;
+}
+
+.opportunity-card {
+  padding: .75rem;
+  background: #fff;
+  border: 1px solid #dde5e1;
+  border-radius: .65rem;
+  box-shadow: 0 4px 12px rgb(28 43 39 / 7%);
+}
+
+.opportunity-card > a {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+}
+
+.opportunity-card > a span,
+.opportunity-card p,
+.opportunity-card dt {
+  color: #64736e;
+  font-size: .82rem;
+}
+
+.opportunity-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+  margin: .65rem 0;
+}
+
+.opportunity-card dl div {
+  display: grid;
+}
+
+.opportunity-card dd {
+  margin: .15rem 0 0;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.opportunity-card label {
+  display: grid;
+  gap: .25rem;
+  font-size: .78rem;
+  font-weight: 700;
+}
+
+.opportunity-card select {
+  font: inherit;
+  padding: .45rem;
+  border: 1px solid #b9c4c0;
+  border-radius: .45rem;
+  background: #fff;
+}
+
+.opportunity-card button,
+.opportunity-detail-card button {
+  width: 100%;
+  margin-top: .35rem;
+}
+
+.opportunity-detail-card,
+.opportunity-history,
+.client-opportunities,
+.company-related ul {
+  margin-top: 1rem;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #dde5e1;
+  border-radius: .75rem;
+}
+
+.opportunity-detail-card dl,
+.client-opportunities ul,
+.company-related ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opportunity-detail-card dl div,
+.client-opportunities li,
+.company-related ul li {
+  padding-bottom: .65rem;
+  border-bottom: 1px solid #edf1ef;
+}
+
+.opportunity-detail-card dt,
+.client-opportunities span,
+.company-related ul span {
+  color: #64736e;
+  font-size: .85rem;
+}
+
+.opportunity-detail-card dd {
+  margin: .25rem 0 0;
+  font-weight: 700;
+}
+
+.opportunity-detail-card dd a,
+.client-opportunities a,
+.company-related ul a {
+  color: var(--vert);
+}
+
+.opportunity-history ol {
+  display: grid;
+  gap: .65rem;
+  padding-left: 1.25rem;
+}
+
+.opportunity-history li {
+  display: grid;
+  gap: .15rem;
+}
+
+.opportunity-history li span {
+  color: #64736e;
+  font-size: .85rem;
+}
+
+.opportunity-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem 1rem;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #dde5e1;
+  border-radius: .75rem;
+}
+
+.opportunity-form label {
+  display: grid;
+  gap: .35rem;
+  font-weight: 700;
+}
+
+.opportunity-form input,
+.opportunity-form select,
+.opportunity-form textarea {
+  width: 100%;
+  font: inherit;
+  padding: .7rem;
+  border: 1px solid #b9c4c0;
+  border-radius: .5rem;
+  background: #fff;
+}
+
+.opportunity-form .notes-field,
+.opportunity-form .form-actions,
+.opportunity-form .error {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 768px) {
   .topbar-main {
     min-height: 64px;
@@ -685,6 +900,17 @@ th {
 
   .company-detail-card dl,
   .company-contacts ul {
+    grid-template-columns: 1fr;
+  }
+
+  .kanban {
+    grid-template-columns: repeat(5, 260px);
+  }
+
+  .opportunity-detail-card dl,
+  .opportunity-form,
+  .client-opportunities ul,
+  .company-related ul {
     grid-template-columns: 1fr;
   }
 }

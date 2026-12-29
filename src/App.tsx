@@ -6,6 +6,9 @@ import { ClientDetailPage } from './features/clients/ClientDetailPage'
 import { ClientFormPage } from './features/clients/ClientFormPage'
 import { CompaniesPage } from './features/companies/CompaniesPage'
 import { CompanyDetailPage } from './features/companies/CompanyDetailPage'
+import { PipelinePage } from './features/opportunities/PipelinePage'
+import { OpportunityDetailPage } from './features/opportunities/OpportunityDetailPage'
+import { OpportunityFormPage } from './features/opportunities/OpportunityFormPage'
 
 function Dashboard() {
   return (
@@ -59,7 +62,10 @@ export default function App() {
           <Route path="/analyses" element={<TemporaryPage titre="Analyses" />} />
           <Route path="/entreprises" element={<CompaniesPage />} />
           <Route path="/entreprises/:id" element={<CompanyDetailPage />} />
-          <Route path="/pipeline" element={<TemporaryPage titre="Pipeline" />} />
+          <Route path="/pipeline" element={<PipelinePage />} />
+          <Route path="/pipeline/nouveau" element={<OpportunityFormPage />} />
+          <Route path="/opportunites/:id/modifier" element={<OpportunityFormPage />} />
+          <Route path="/opportunites/:id" element={<OpportunityDetailPage />} />
           <Route path="/devis" element={<TemporaryPage titre="Devis" />} />
           <Route path="/produits" element={<TemporaryPage titre="Produits" />} />
           <Route path="/taches" element={<TemporaryPage titre="Tâches" />} />

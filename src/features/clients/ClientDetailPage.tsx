@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/authStore'
 import { deleteClient, getClient } from './clientRepository'
+import { getOpportunitiesByClient } from '../opportunities/opportunityRepository'
+import type { Opportunity } from '../opportunities/types'
+import { weightedValue } from '../opportunities/opportunityRepository'
 import type { CrmClient } from './types'
 
 export function ClientDetailPage() {
@@ -13,6 +16,7 @@ export function ClientDetailPage() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing'>('loading')
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
+  const [opportunities, setOpportunities] = useState<Opportunity[]>([])
 
   const returnQuery = searchParams.get('return')
   const backUrl = returnQuery ? `/clients?${returnQuery}` : '/clients'
@@ -29,6 +33,7 @@ export function ClientDetailPage() {
       if (!found) setStatus('missing')
       else {
         setClient(found)
+        setOpportunities(await getOpportunitiesByClient(found.id))
         setStatus('ready')
       }
     }
@@ -114,6 +119,25 @@ export function ClientDetailPage() {
           <div><dt>Entreprise</dt><dd>{client.company.name}</dd></div>
           <div><dt>Fonction</dt><dd>{client.company.title}</dd></div>
         </dl>
+      </section>
+
+      <section className="client-opportunities">
+        <h2>Opportunités ({opportunities.length})</h2>
+        {opportunities.length === 0 ? (
+          <p>Aucune opportunité liée à ce client.</p>
+        ) : (
+          <ul>
+            {opportunities.map((opportunity) => (
+              <li key={opportunity.id}>
+                <Link to={`/opportunites/${opportunity.id}`}>
+                  <strong>{opportunity.title}</strong>
+                  <span>{opportunity.status}</span>
+                  <span>{weightedValue(opportunity).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} pondérés</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </main>
   )

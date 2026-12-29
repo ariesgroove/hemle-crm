@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { companyId, initializeCompanies } from './companyRepository'
 import type { Company } from './types'
+import { getOpportunities, weightedValue } from '../opportunities/opportunityRepository'
+import type { Opportunity } from '../opportunities/types'
 
 export function CompanyDetailPage() {
   const { id } = useParams()
@@ -9,6 +11,7 @@ export function CompanyDetailPage() {
   const [company, setCompany] = useState<Company | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading')
   const [error, setError] = useState('')
+  const [opportunities, setOpportunities] = useState<Opportunity[]>([])
 
   const returnQuery = searchParams.get('return')
   const backUrl = returnQuery ? `/entreprises?${returnQuery}` : '/entreprises'
@@ -23,6 +26,9 @@ export function CompanyDetailPage() {
         if (!found) setStatus('missing')
         else {
           setCompany(found)
+          const allOpportunities = await getOpportunities()
+          const contactIds = new Set(found.contacts.map((contact) => contact.id))
+          setOpportunities(allOpportunities.filter((opportunity) => contactIds.has(opportunity.clientId)))
           setStatus('ready')
         }
       } catch (caught) {
@@ -102,8 +108,23 @@ export function CompanyDetailPage() {
       </section>
 
       <section className="company-related" aria-labelledby="related-title">
-        <h2 id="related-title">Informations commerciales</h2>
-        <p>Les devis, opportunités et tâches seront reliés à cette entreprise dans les prochaines étapes.</p>
+        <h2 id="related-title">Opportunités ({opportunities.length})</h2>
+        {opportunities.length === 0 ? (
+          <p>Aucune opportunité liée à cette entreprise.</p>
+        ) : (
+          <ul>
+            {opportunities.map((opportunity) => (
+              <li key={opportunity.id}>
+                <Link to={`/opportunites/${opportunity.id}`}>
+                  <strong>{opportunity.title}</strong>
+                  <span>{opportunity.status}</span>
+                  <span>{weightedValue(opportunity).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} pondérés</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p>Les devis et tâches seront reliés dans les prochaines étapes.</p>
       </section>
     </main>
   )

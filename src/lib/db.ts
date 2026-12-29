@@ -1,20 +1,27 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { CrmClient } from '../features/clients/types'
+import type { Opportunity } from '../features/opportunities/types'
 
 interface SyncState {
-  key: 'users'
+  key: 'users' | 'opportunities'
   initializedAt: string
 }
 
 class HemleDatabase extends Dexie {
   clients!: EntityTable<CrmClient, 'id'>
   syncState!: EntityTable<SyncState, 'key'>
+  opportunities!: EntityTable<Opportunity, 'id'>
 
   constructor() {
     super('hemle-crm')
     this.version(1).stores({
       clients: 'id, firstName, lastName, email, age',
       syncState: 'key',
+    })
+    this.version(2).stores({
+      clients: 'id, firstName, lastName, email, age',
+      syncState: 'key',
+      opportunities: 'id, clientId, status, dueDate',
     })
   }
 }
