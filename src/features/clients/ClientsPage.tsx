@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { DataTable, type DataTableColumn } from '../../components/DataTable'
 import { getClients, initializeClients } from './clientRepository'
 import type { CrmClient } from './types'
@@ -17,6 +17,7 @@ export function ClientsPage() {
   const pageSize = [10, 20, 50].includes(Number(searchParams.get('size')))
     ? Number(searchParams.get('size'))
     : 10
+  const listQuery = searchParams.toString()
 
   const updateParams = useCallback(
     (updates: Record<string, string | null>, resetPage = false) => {
@@ -81,13 +82,16 @@ export function ClientsPage() {
         sortable: true,
         getSortValue: (client) => `${client.lastName} ${client.firstName}`,
         render: (client) => (
-          <div className="client-name">
+          <Link
+            className="client-name"
+            to={`/clients/${client.id}?return=${encodeURIComponent(listQuery)}`}
+          >
             <img src={client.image} alt="" loading="lazy" />
             <span>
               <strong>{client.firstName} {client.lastName}</strong>
               <small>{client.company.title}</small>
             </span>
-          </div>
+          </Link>
         ),
       },
       {
@@ -119,7 +123,7 @@ export function ClientsPage() {
         render: (client) => client.age,
       },
     ],
-    [],
+    [listQuery],
   )
 
   if (status === 'loading') {
@@ -151,6 +155,9 @@ export function ClientsPage() {
           <p className="eyebrow">Pilotage</p>
           <h1>Clients</h1>
         </div>
+        <Link className="primary-link" to={`/clients/nouveau?return=${encodeURIComponent(listQuery)}`}>
+          Nouveau client
+        </Link>
       </header>
 
       <DataTable

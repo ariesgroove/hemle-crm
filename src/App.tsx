@@ -1,7 +1,9 @@
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Link, Navigate, Route, Routes, useParams } from 'react-router'
 import { ProtectedRoute } from './app/ProtectedRoute'
 import { LoginPage } from './features/auth/LoginPage'
 import { ClientsPage } from './features/clients/ClientsPage'
+import { ClientDetailPage } from './features/clients/ClientDetailPage'
+import { ClientFormPage } from './features/clients/ClientFormPage'
 
 function Dashboard() {
   return (
@@ -32,6 +34,14 @@ function TemporaryPage({ titre }: { titre: string }) {
   )
 }
 
+function ClientEditRoute() {
+  const { id } = useParams()
+  const parsedId = Number(id)
+  return Number.isInteger(parsedId) && parsedId > 0
+    ? <ClientFormPage clientId={parsedId} />
+    : <Message titre="404 : client introuvable" />
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -41,6 +51,9 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/tableau-de-bord" element={<Dashboard />} />
           <Route path="/clients" element={<ClientsPage />} />
+          <Route path="/clients/nouveau" element={<ClientFormPage />} />
+          <Route path="/clients/:id/modifier" element={<ClientEditRoute />} />
+          <Route path="/clients/:id" element={<ClientDetailPage />} />
           <Route path="/analyses" element={<TemporaryPage titre="Analyses" />} />
           <Route path="/entreprises" element={<TemporaryPage titre="Entreprises" />} />
           <Route path="/pipeline" element={<TemporaryPage titre="Pipeline" />} />

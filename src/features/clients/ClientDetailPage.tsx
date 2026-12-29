@@ -1,0 +1,120 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useAuth } from '../auth/authStore'
+import { deleteClient, getClient } from './clientRepository'
+import type { CrmClient } from './types'
+
+export function ClientDetailPage() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const user = useAuth((state) => state.user)
+  const [client, setClient] = useState<CrmClient | null>(null)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'missing'>('loading')
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState('')
+
+  const returnQuery = searchParams.get('return')
+  const backUrl = returnQuery ? `/clients?${returnQuery}` : '/clients'
+  const numericId = Number(id)
+  const invalidId = !Number.isInteger(numericId) || numericId < 1
+
+  useEffect(() => {
+    const clientId = Number(id)
+    if (!Number.isInteger(clientId) || clientId < 1) return
+    let cancelled = false
+    async function load() {
+      const found = await getClient(clientId)
+      if (cancelled) return
+      if (!found) setStatus('missing')
+      else {
+        setClient(found)
+        setStatus('ready')
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [id])
+
+  async function handleDelete() {
+    if (!client || user?.role !== 'admin') return
+    if (!window.confirm(`Supprimer définitivement ${client.firstName} ${client.lastName} ?`)) return
+    setDeleting(true)
+    setError('')
+    try {
+      await deleteClient(client.id)
+      navigate(backUrl)
+    } catch {
+      setError('La suppression a échoué. Réessayez.')
+      setDeleting(false)
+    }
+  }
+
+  if (invalidId) {
+    return (
+      <main className="client-detail-page">
+        <h1>404 : client introuvable</h1>
+        <p>Cet identifiant ne correspond à aucun client.</p>
+        <Link to={backUrl}>Retour à la liste des clients</Link>
+      </main>
+    )
+  }
+
+  if (status === 'loading') {
+    return <main className="client-detail-page" role="status">Chargement de la fiche…</main>
+  }
+
+  if (status === 'missing') {
+    return (
+      <main className="client-detail-page">
+        <h1>404 : client introuvable</h1>
+        <p>Cet identifiant ne correspond à aucun client.</p>
+        <Link to={backUrl}>Retour à la liste des clients</Link>
+      </main>
+    )
+  }
+
+  if (!client) return null
+
+  return (
+    <main className="client-detail-page">
+      <header className="page-header detail-header">
+        <div>
+          <p className="eyebrow">Fiche client</p>
+          <h1>{client.firstName} {client.lastName}</h1>
+        </div>
+        <div className="detail-actions">
+          <Link className="secondary-link" to={backUrl}>Retour à la liste</Link>
+          <Link
+            className="primary-link"
+            to={`/clients/${client.id}/modifier?return=${encodeURIComponent(returnQuery ?? '')}`}
+          >
+            Modifier
+          </Link>
+          {user?.role === 'admin' && (
+            <button type="button" className="danger-button" onClick={handleDelete} disabled={deleting}>
+              {deleting ? 'Suppression…' : 'Supprimer'}
+            </button>
+          )}
+        </div>
+      </header>
+
+      {error && <p className="error" role="alert">{error}</p>}
+
+      <section className="client-detail-card">
+        <img src={client.image} alt={`Avatar de ${client.firstName} ${client.lastName}`} />
+        <dl>
+          <div><dt>E-mail</dt><dd>{client.email}</dd></div>
+          <div><dt>Téléphone</dt><dd>{client.phone}</dd></div>
+          <div><dt>Âge</dt><dd>{client.age} ans</dd></div>
+          <div><dt>Date de naissance</dt><dd>{client.birthDate}</dd></div>
+          <div><dt>Adresse</dt><dd>{client.address.address}, {client.address.city}</dd></div>
+          <div><dt>Entreprise</dt><dd>{client.company.name}</dd></div>
+          <div><dt>Fonction</dt><dd>{client.company.title}</dd></div>
+        </dl>
+      </section>
+    </main>
+  )
+}

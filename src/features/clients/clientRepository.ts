@@ -33,6 +33,10 @@ export function getClients(): Promise<CrmClient[]> {
   return db.clients.toArray()
 }
 
+export function getClient(id: number): Promise<CrmClient | undefined> {
+  return db.clients.get(id)
+}
+
 export async function addClient(client: Omit<CrmClient, 'id'>): Promise<CrmClient> {
   const highestId = await db.clients.orderBy('id').last()
   const created = { ...client, id: (highestId?.id ?? 0) + 1 }
