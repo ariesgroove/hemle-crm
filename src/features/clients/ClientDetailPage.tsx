@@ -6,6 +6,8 @@ import { getOpportunitiesByClient } from '../opportunities/opportunityRepository
 import type { Opportunity } from '../opportunities/types'
 import { weightedValue } from '../opportunities/opportunityRepository'
 import type { CrmClient } from './types'
+import { getQuotesByClient, quoteTotals } from '../quotes/quoteRepository'
+import type { Quote } from '../quotes/types'
 
 export function ClientDetailPage() {
   const { id } = useParams()
@@ -17,6 +19,7 @@ export function ClientDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
   const [opportunities, setOpportunities] = useState<Opportunity[]>([])
+  const [quotes, setQuotes] = useState<Quote[]>([])
 
   const returnQuery = searchParams.get('return')
   const backUrl = returnQuery ? `/clients?${returnQuery}` : '/clients'
@@ -34,6 +37,7 @@ export function ClientDetailPage() {
       else {
         setClient(found)
         setOpportunities(await getOpportunitiesByClient(found.id))
+        setQuotes(await getQuotesByClient(found.id))
         setStatus('ready')
       }
     }
@@ -133,6 +137,25 @@ export function ClientDetailPage() {
                   <strong>{opportunity.title}</strong>
                   <span>{opportunity.status}</span>
                   <span>{weightedValue(opportunity).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} pondérés</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="client-quotes">
+        <h2>Devis ({quotes.length})</h2>
+        {quotes.length === 0 ? (
+          <p>Aucun devis lié à ce client.</p>
+        ) : (
+          <ul>
+            {quotes.map((quote) => (
+              <li key={quote.id}>
+                <Link to={`/devis/${quote.id}`}>
+                  <strong>{quote.reference}</strong>
+                  <span>{quote.status}</span>
+                  <span>{quoteTotals(quote.lines).total.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}</span>
                 </Link>
               </li>
             ))}

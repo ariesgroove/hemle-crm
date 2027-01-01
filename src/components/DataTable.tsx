@@ -23,6 +23,10 @@ type DataTableProps<T> = {
   onPageSizeChange: (pageSize: number) => void
   emptyTitle?: string
   emptyDescription?: string
+  selectable?: boolean
+  selectedIds?: Array<string | number>
+  getRowId?: (row: T) => string | number
+  onSelectionChange?: (ids: Array<string | number>) => void
 }
 
 export function DataTable<T>({
@@ -40,6 +44,10 @@ export function DataTable<T>({
   onPageSizeChange,
   emptyTitle = 'Aucun élément',
   emptyDescription = 'Aucune donnée disponible pour le moment.',
+  selectable = false,
+  selectedIds = [],
+  getRowId,
+  onSelectionChange,
 }: DataTableProps<T>) {
   const filteredRows = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase()
@@ -114,6 +122,25 @@ export function DataTable<T>({
             <table>
               <thead>
                 <tr>
+                  {selectable && (
+                    <th scope="col">
+                      <input
+                        type="checkbox"
+                        aria-label="Sélectionner tous les résultats de cette page"
+                        checked={visibleRows.length > 0 && visibleRows.every((row) =>
+                          getRowId ? selectedIds.includes(getRowId(row)) : false,
+                        )}
+                        onChange={(event) => {
+                          if (!getRowId || !onSelectionChange) return
+                          const visibleIds = visibleRows.map(getRowId)
+                          const next = event.target.checked
+                            ? [...new Set([...selectedIds, ...visibleIds])]
+                            : selectedIds.filter((id) => !visibleIds.includes(id))
+                          onSelectionChange(next)
+                        }}
+                      />
+                    </th>
+                  )}
                   {columns.map((column) => (
                     <th key={column.key} scope="col">
                       {column.sortable ? (
@@ -140,6 +167,24 @@ export function DataTable<T>({
               <tbody>
                 {visibleRows.map((row, index) => (
                   <tr key={String((row as { id?: string | number }).id ?? index)}>
+                    {selectable && (
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label="Sélectionner cet élément"
+                          checked={getRowId ? selectedIds.includes(getRowId(row)) : false}
+                          onChange={(event) => {
+                            if (!getRowId || !onSelectionChange) return
+                            const id = getRowId(row)
+                            onSelectionChange(
+                              event.target.checked
+                                ? [...selectedIds, id]
+                                : selectedIds.filter((selectedId) => selectedId !== id),
+                            )
+                          }}
+                        />
+                      </td>
+                    )}
                     {columns.map((column) => (
                       <td key={column.key}>{column.render(row)}</td>
                     ))}

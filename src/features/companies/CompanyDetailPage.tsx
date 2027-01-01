@@ -4,6 +4,8 @@ import { companyId, initializeCompanies } from './companyRepository'
 import type { Company } from './types'
 import { getOpportunities, weightedValue } from '../opportunities/opportunityRepository'
 import type { Opportunity } from '../opportunities/types'
+import { getQuotes, quoteTotals } from '../quotes/quoteRepository'
+import type { Quote } from '../quotes/types'
 
 export function CompanyDetailPage() {
   const { id } = useParams()
@@ -12,6 +14,7 @@ export function CompanyDetailPage() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading')
   const [error, setError] = useState('')
   const [opportunities, setOpportunities] = useState<Opportunity[]>([])
+  const [quotes, setQuotes] = useState<Quote[]>([])
 
   const returnQuery = searchParams.get('return')
   const backUrl = returnQuery ? `/entreprises?${returnQuery}` : '/entreprises'
@@ -29,6 +32,8 @@ export function CompanyDetailPage() {
           const allOpportunities = await getOpportunities()
           const contactIds = new Set(found.contacts.map((contact) => contact.id))
           setOpportunities(allOpportunities.filter((opportunity) => contactIds.has(opportunity.clientId)))
+          const allQuotes = await getQuotes()
+          setQuotes(allQuotes.filter((quote) => contactIds.has(quote.clientId)))
           setStatus('ready')
         }
       } catch (caught) {
@@ -124,7 +129,23 @@ export function CompanyDetailPage() {
             ))}
           </ul>
         )}
-        <p>Les devis et tâches seront reliés dans les prochaines étapes.</p>
+        <h3>Devis ({quotes.length})</h3>
+        {quotes.length === 0 ? (
+          <p>Aucun devis lié à cette entreprise.</p>
+        ) : (
+          <ul>
+            {quotes.map((quote) => (
+              <li key={quote.id}>
+                <Link to={`/devis/${quote.id}`}>
+                  <strong>{quote.reference}</strong>
+                  <span>{quote.status}</span>
+                  <span>{quoteTotals(quote.lines).total.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p>Les tâches seront reliées dans les prochaines étapes.</p>
       </section>
     </main>
   )

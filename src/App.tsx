@@ -9,6 +9,9 @@ import { CompanyDetailPage } from './features/companies/CompanyDetailPage'
 import { PipelinePage } from './features/opportunities/PipelinePage'
 import { OpportunityDetailPage } from './features/opportunities/OpportunityDetailPage'
 import { OpportunityFormPage } from './features/opportunities/OpportunityFormPage'
+import { ProductsPage } from './features/products/ProductsPage'
+import { QuotesPage } from './features/quotes/QuotesPage'
+import { QuoteDetailPage } from './features/quotes/QuoteDetailPage'
 
 function Dashboard() {
   return (
@@ -66,8 +69,9 @@ export default function App() {
           <Route path="/pipeline/nouveau" element={<OpportunityFormPage />} />
           <Route path="/opportunites/:id/modifier" element={<OpportunityFormPage />} />
           <Route path="/opportunites/:id" element={<OpportunityDetailPage />} />
-          <Route path="/devis" element={<TemporaryPage titre="Devis" />} />
-          <Route path="/produits" element={<TemporaryPage titre="Produits" />} />
+          <Route path="/devis" element={<QuotesPage />} />
+          <Route path="/devis/:id" element={<QuoteDetailPage />} />
+          <Route path="/produits" element={<ProductsPage />} />
           <Route path="/taches" element={<TemporaryPage titre="Tâches" />} />
           <Route path="/parametres" element={<TemporaryPage titre="Paramètres" />} />
           <Route path="/403" element={<Message titre="403 : accès refusé" />} />
