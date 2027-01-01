@@ -162,6 +162,7 @@ export function ClientsPage() {
 
       <DataTable
         rows={clients}
+        tableKey="clients"
         columns={columns}
         search={search}
         sortKey={sortKey}

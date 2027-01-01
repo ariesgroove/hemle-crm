@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 
 export type DataTableColumn<T> = {
   key: string
@@ -27,6 +27,10 @@ type DataTableProps<T> = {
   selectedIds?: Array<string | number>
   getRowId?: (row: T) => string | number
   onSelectionChange?: (ids: Array<string | number>) => void
+  tableKey?: string
+  allRowIds?: Array<string | number>
+  allSelected?: boolean
+  onAllSelectedChange?: (selected: boolean) => void
 }
 
 export function DataTable<T>({
@@ -48,7 +52,62 @@ export function DataTable<T>({
   selectedIds = [],
   getRowId,
   onSelectionChange,
+  tableKey,
+  allRowIds = [],
+  allSelected = false,
+  onAllSelectedChange,
 }: DataTableProps<T>) {
+  const [configOpen, setConfigOpen] = useState(false)
+  const [hiddenKeys, setHiddenKeys] = useState<string[]>(() => {
+    if (!tableKey) return []
+    try {
+      const stored = JSON.parse(localStorage.getItem(`hemle-table-${tableKey}`) ?? 'null') as
+        | { hidden?: string[]; order?: string[] }
+        | null
+      return stored?.hidden ?? []
+    } catch {
+      return []
+    }
+  })
+  const [columnOrder, setColumnOrder] = useState<string[]>(() => {
+    if (!tableKey) return columns.map((column) => column.key)
+    try {
+      const stored = JSON.parse(localStorage.getItem(`hemle-table-${tableKey}`) ?? 'null') as
+        | { hidden?: string[]; order?: string[] }
+        | null
+      return stored?.order ?? columns.map((column) => column.key)
+    } catch {
+      return columns.map((column) => column.key)
+    }
+  })
+
+  const orderedColumns = useMemo(
+    () =>
+      [...columnOrder]
+        .map((key) => columns.find((column) => column.key === key))
+        .filter((column): column is DataTableColumn<T> => Boolean(column))
+        .concat(columns.filter((column) => !columnOrder.includes(column.key))),
+    [columnOrder, columns],
+  )
+  const visibleColumns = orderedColumns.filter((column) => !hiddenKeys.includes(column.key))
+
+  function persistConfig(hidden: string[], order: string[]) {
+    if (!tableKey) return
+    localStorage.setItem(`hemle-table-${tableKey}`, JSON.stringify({ hidden, order }))
+  }
+
+  function moveColumn(key: string, offset: number) {
+    const current = columnOrder.includes(key)
+      ? [...columnOrder]
+      : [...columnOrder, ...columns.map((column) => column.key).filter((item) => !columnOrder.includes(item))]
+    const index = current.indexOf(key)
+    const target = Math.max(0, Math.min(current.length - 1, index + offset))
+    if (index === target) return
+    current.splice(index, 1)
+    current.splice(target, 0, key)
+    setColumnOrder(current)
+    persistConfig(hiddenKeys, current)
+  }
   const filteredRows = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase()
     if (!normalizedSearch) return rows
@@ -56,7 +115,7 @@ export function DataTable<T>({
   }, [getSearchText, rows, search])
 
   const sortedRows = useMemo(() => {
-    const column = columns.find((item) => item.key === sortKey)
+    const column = orderedColumns.find((item) => item.key === sortKey)
     if (!column?.sortable) return filteredRows
 
     return [...filteredRows].sort((a, b) => {
@@ -68,7 +127,7 @@ export function DataTable<T>({
           : String(aValue).localeCompare(String(bValue), 'fr', { sensitivity: 'base' })
       return sortDirection === 'asc' ? comparison : -comparison
     })
-  }, [columns, filteredRows, sortDirection, sortKey])
+  }, [orderedColumns, filteredRows, sortDirection, sortKey])
 
   const pageCount = Math.max(1, Math.ceil(sortedRows.length / pageSize))
   const safePage = Math.min(page, pageCount)
@@ -104,7 +163,58 @@ export function DataTable<T>({
             <option value={50}>50</option>
           </select>
         </label>
+        {tableKey && (
+          <button
+            type="button"
+            className="column-config-button"
+            aria-expanded={configOpen}
+            onClick={() => setConfigOpen((open) => !open)}
+          >
+            Colonnes
+          </button>
+        )}
       </div>
+
+      {configOpen && (
+        <div className="column-config-panel" aria-label="Configuration des colonnes">
+          {orderedColumns.map((column) => (
+            <div className="column-config-row" key={column.key}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!hiddenKeys.includes(column.key)}
+                  onChange={(event) => {
+                    const nextHidden = event.target.checked
+                      ? hiddenKeys.filter((key) => key !== column.key)
+                      : [...hiddenKeys, column.key]
+                    setHiddenKeys(nextHidden)
+                    persistConfig(nextHidden, columnOrder)
+                  }}
+                />
+                {column.label}
+              </label>
+              <div>
+                <button type="button" aria-label={`Monter ${column.label}`} onClick={() => moveColumn(column.key, -1)}>↑</button>
+                <button type="button" aria-label={`Descendre ${column.label}`} onClick={() => moveColumn(column.key, 1)}>↓</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {selectable && allRowIds.length > 0 && (
+        <div className="table-selection-bar">
+          <label>
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={(event) => onAllSelectedChange?.(event.target.checked)}
+            />
+            Sélectionner tous les {allRowIds.length} résultats filtrés
+          </label>
+          {allSelected && <strong>Périmètre : tous les résultats filtrés</strong>}
+        </div>
+      )}
 
       {rows.length === 0 ? (
         <div className="table-state">
@@ -141,7 +251,7 @@ export function DataTable<T>({
                       />
                     </th>
                   )}
-                  {columns.map((column) => (
+                  {visibleColumns.map((column) => (
                     <th key={column.key} scope="col">
                       {column.sortable ? (
                         <button
@@ -185,7 +295,7 @@ export function DataTable<T>({
                         />
                       </td>
                     )}
-                    {columns.map((column) => (
+                    {visibleColumns.map((column) => (
                       <td key={column.key}>{column.render(row)}</td>
                     ))}
                   </tr>

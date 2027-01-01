@@ -5,6 +5,7 @@ import { getClient } from '../clients/clientRepository'
 import type { CrmClient } from '../clients/types'
 import { initializeQuotes, quoteTotals, saveQuote } from './quoteRepository'
 import { QUOTE_STATUSES, type Quote, type QuoteStatus } from './types'
+import { CsvExportModal, type CsvColumn } from '../../components/CsvExportModal'
 
 export function QuotesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -14,6 +15,9 @@ export function QuotesPage() {
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<Array<string | number>>([])
   const [bulkStatus, setBulkStatus] = useState<QuoteStatus>('Envoyé')
+  const [allSelected, setAllSelected] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [bulkReport, setBulkReport] = useState('')
 
   const search = searchParams.get('q') ?? ''
   const statusFilter = searchParams.get('status') ?? ''
@@ -139,18 +143,61 @@ export function QuotesPage() {
   )
 
   async function applyBulkStatus() {
-    const ids = new Set(selected.map(Number))
+    const ids = new Set(
+      allSelected ? filteredRows.map((quote) => quote.id) : selected.map(Number),
+    )
     if (ids.size === 0) return
     if (!window.confirm(`Changer le statut de ${ids.size} devis ?`)) return
-    const updated = await Promise.all(
-      quotes
-        .filter((quote) => ids.has(quote.id))
-        .map((quote) => saveQuote({ ...quote, status: bulkStatus })),
-    )
+    const updated: Quote[] = []
+    for (const quote of quotes.filter((item) => ids.has(item.id))) {
+      try {
+        updated.push(await saveQuote({ ...quote, status: bulkStatus }))
+      } catch {
+        // Répertorié dans le compte rendu ci-dessous.
+      }
+    }
     const map = new Map(updated.map((quote) => [quote.id, quote]))
     setQuotes((current) => current.map((quote) => map.get(quote.id) ?? quote))
     setSelected([])
+    setAllSelected(false)
+    const failures = ids.size - updated.length
+    setBulkReport(failures > 0
+      ? `${updated.length} devis mis à jour, ${failures} en échec.`
+      : `${updated.length} devis mis à jour avec succès.`)
   }
+
+  async function applyBulkStatusDirect(nextStatus: QuoteStatus) {
+    const ids = new Set(
+      allSelected ? filteredRows.map((quote) => quote.id) : selected.map(Number),
+    )
+    if (ids.size === 0) return
+    if (!window.confirm(`Changer ${ids.size} devis en « ${nextStatus} » ?`)) return
+    const updated: Quote[] = []
+    for (const quote of quotes.filter((item) => ids.has(item.id))) {
+      try {
+        updated.push(await saveQuote({ ...quote, status: nextStatus }))
+      } catch {
+        // Le rapport indique les éléments non enregistrés.
+      }
+    }
+    const map = new Map(updated.map((quote) => [quote.id, quote]))
+    setQuotes((current) => current.map((quote) => map.get(quote.id) ?? quote))
+    setSelected([])
+    setAllSelected(false)
+    const failures = ids.size - updated.length
+    setBulkReport(failures > 0
+      ? `${updated.length} devis mis à jour, ${failures} en échec.`
+      : `${updated.length} devis mis à jour avec succès.`)
+  }
+
+  const exportRows = useMemo(
+    () => allSelected
+      ? filteredRows
+      : selected.length > 0
+        ? quotes.filter((quote) => selected.includes(quote.id))
+        : filteredRows,
+    [allSelected, filteredRows, quotes, selected],
+  )
 
   if (status === 'loading') {
     return (
@@ -183,6 +230,8 @@ export function QuotesPage() {
         </div>
       </header>
 
+      {bulkReport && <p className="bulk-report" role="status">{bulkReport}</p>}
+
       <div className="quote-toolbar">
         <label>
           <span>Filtrer par statut</span>
@@ -194,15 +243,18 @@ export function QuotesPage() {
             {QUOTE_STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
-        {selected.length > 0 && (
+        {(selected.length > 0 || allSelected) && (
           <div className="bulk-actions" aria-live="polite">
-            <strong>{selected.length} sélectionné{selected.length > 1 ? 's' : ''}</strong>
+            <strong>{allSelected ? filteredRows.length : selected.length} sélectionné{(allSelected ? filteredRows.length : selected.length) > 1 ? 's' : ''}</strong>
             <select value={bulkStatus} onChange={(event) => setBulkStatus(event.target.value as QuoteStatus)}>
               {QUOTE_STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
             <button type="button" onClick={() => void applyBulkStatus()}>Changer le statut</button>
+            <button type="button" onClick={() => void applyBulkStatusDirect('Accepté')}>Marquer acceptés</button>
+            <button type="button" onClick={() => void applyBulkStatusDirect('Refusé')}>Marquer refusés</button>
           </div>
         )}
+        <button type="button" className="secondary" onClick={() => setExportOpen(true)}>Exporter CSV</button>
       </div>
 
       <DataTable
@@ -229,8 +281,39 @@ export function QuotesPage() {
         selectedIds={selected}
         getRowId={(quote) => quote.id}
         onSelectionChange={setSelected}
+        tableKey="quotes"
+        allRowIds={filteredRows.map((quote) => quote.id)}
+        allSelected={allSelected}
+        onAllSelectedChange={(selectedAll) => {
+          setAllSelected(selectedAll)
+          if (selectedAll) setSelected(filteredRows.map((quote) => quote.id))
+          else setSelected([])
+        }}
         emptyTitle="Aucun devis"
         emptyDescription="Modifiez les filtres ou créez un devis depuis le catalogue."
+      />
+
+      <CsvExportModal
+        open={exportOpen}
+        scopeLabel={
+          allSelected
+            ? 'Tous les résultats filtrés'
+            : selected.length > 0
+              ? 'Sélection de la liste'
+              : 'Résultats filtrés'
+        }
+        rows={exportRows}
+        columns={[
+          { key: 'reference', label: 'Référence', getValue: (quote) => quote.reference },
+          { key: 'client', label: 'Client', getValue: (quote) => clients[quote.clientId]
+            ? `${clients[quote.clientId].firstName} ${clients[quote.clientId].lastName}`
+            : 'Client indisponible' },
+          { key: 'status', label: 'Statut', getValue: (quote) => quote.status },
+          { key: 'date', label: 'Date', getValue: (quote) => quote.date },
+          { key: 'total', label: 'Total', getValue: (quote) => quoteTotals(quote.lines).total },
+        ] satisfies CsvColumn<Quote>[]}
+        fileName="devis-hemle.csv"
+        onClose={() => setExportOpen(false)}
       />
     </main>
   )

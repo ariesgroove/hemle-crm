@@ -153,6 +153,7 @@ export function CompaniesPage() {
 
       <DataTable
         rows={visibleCompanies}
+        tableKey="companies"
         columns={columns}
         search={search}
         sortKey={sortKey}
