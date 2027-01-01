@@ -15,22 +15,12 @@ import { QuoteDetailPage } from './features/quotes/QuoteDetailPage'
 import { TasksPage } from './features/tasks/TasksPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { AnalysesPage } from './features/reports/AnalysesPage'
+import { SettingsPage } from './features/settings/SettingsPage'
 
 function Message({ titre }: { titre: string }) {
   return (
     <main>
       <h1>{titre}</h1>
-      <Link to="/tableau-de-bord">Retour au tableau de bord</Link>
-    </main>
-  )
-}
-
-function TemporaryPage({ titre }: { titre: string }) {
-  return (
-    <main className="temporary-page">
-      <p className="eyebrow">Écran provisoire</p>
-      <h1>{titre}</h1>
-      <p>Cette interface sera complétée dans la prochaine étape.</p>
       <Link to="/tableau-de-bord">Retour au tableau de bord</Link>
     </main>
   )
@@ -67,7 +57,7 @@ export default function App() {
           <Route path="/devis/:id" element={<QuoteDetailPage />} />
           <Route path="/produits" element={<ProductsPage />} />
           <Route path="/taches" element={<TasksPage />} />
-          <Route path="/parametres" element={<TemporaryPage titre="Paramètres" />} />
+          <Route path="/parametres" element={<SettingsPage />} />
           <Route path="/403" element={<Message titre="403 : accès refusé" />} />
         </Route>
         <Route element={<ProtectedRoute role="admin" />}>

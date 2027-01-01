@@ -1,6 +1,62 @@
 :root { --vert: #0f5c4a; --or: #d99a2b; --fond: #faf7f2; font-family: Inter, system-ui, sans-serif; }
+:root[data-theme='dark'] {
+  --vert: #72c2a6;
+  --or: #e4b75f;
+  --fond: #17211e;
+  color: #edf5f1;
+}
+:root[data-density='compact'] {
+  --density-padding: .45rem;
+}
+:root[data-density='compact'] .data-table-toolbar,
+:root[data-density='compact'] .task-toolbar,
+:root[data-density='compact'] .product-toolbar,
+:root[data-density='compact'] .quote-toolbar,
+:root[data-density='compact'] .settings-card {
+  padding: var(--density-padding);
+}
+:root[data-density='comfortable'] {
+  --density-padding: .75rem;
+}
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--fond); color: #1c2b27; }
+:root[data-theme='dark'] body {
+  color: #edf5f1;
+}
+:root[data-theme='dark'] .topbar,
+:root[data-theme='dark'] .data-table,
+:root[data-theme='dark'] .settings-card,
+:root[data-theme='dark'] .global-search-modal,
+:root[data-theme='dark'] .notification-panel,
+:root[data-theme='dark'] .mega-menu-panel {
+  background: #20312b;
+  border-color: #365148;
+  color: #edf5f1;
+}
+:root[data-theme='dark'] input,
+:root[data-theme='dark'] select,
+:root[data-theme='dark'] textarea,
+:root[data-theme='dark'] th,
+:root[data-theme='dark'] .company-detail-card,
+:root[data-theme='dark'] .company-contacts,
+:root[data-theme='dark'] .company-related,
+:root[data-theme='dark'] .client-detail-card,
+:root[data-theme='dark'] .client-form,
+:root[data-theme='dark'] .opportunity-detail-card,
+:root[data-theme='dark'] .opportunity-history,
+:root[data-theme='dark'] .quote-document,
+:root[data-theme='dark'] .product-card,
+:root[data-theme='dark'] .task-row,
+:root[data-theme='dark'] .task-modal,
+:root[data-theme='dark'] .task-calendar,
+:root[data-theme='dark'] .kpi-grid article,
+:root[data-theme='dark'] .analysis-kpis article,
+:root[data-theme='dark'] .dashboard-columns section,
+:root[data-theme='dark'] .chart-card {
+  background: #20312b;
+  color: #edf5f1;
+  border-color: #365148;
+}
 main { max-width: 26rem; margin: 3rem auto; padding: 0 1rem; display: grid; gap: .75rem; }
 h1 { color: var(--vert); margin: 0; }
 form { display: grid; gap: .5rem; }
@@ -207,6 +263,223 @@ button.secondary { background: transparent; color: var(--vert); border: 1px soli
 
 .mobile-menu-button {
   display: none;
+}
+
+.global-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.global-search-button {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  background: #edf1ef;
+  color: #33433e;
+  white-space: nowrap;
+}
+
+.global-search-button kbd {
+  padding: .15rem .35rem;
+  border: 1px solid #b9c4c0;
+  border-radius: .25rem;
+  background: #fff;
+  font-size: .72rem;
+}
+
+.notification-wrapper {
+  position: relative;
+}
+
+.notification-button {
+  position: relative;
+  background: transparent;
+  color: var(--vert);
+  border: 1px solid #b9c4c0;
+}
+
+.notification-count {
+  position: absolute;
+  right: -.45rem;
+  top: -.45rem;
+  min-width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #a32020;
+  color: #fff;
+  font-size: .72rem;
+}
+
+.notification-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + .5rem);
+  width: min(340px, calc(100vw - 2rem));
+  padding: .75rem;
+  background: #fff;
+  border: 1px solid #dde5e1;
+  border-radius: .65rem;
+  box-shadow: 0 12px 28px rgb(28 43 39 / 14%);
+}
+
+.notification-panel header {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  align-items: center;
+}
+
+.notification-panel header button {
+  padding: .35rem .5rem;
+  font-size: .75rem;
+}
+
+.notification-panel ul {
+  display: grid;
+  gap: .35rem;
+  margin: .5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification-panel a {
+  display: block;
+  padding: .55rem;
+  border-radius: .45rem;
+  color: var(--vert);
+  text-decoration: none;
+}
+
+.notification-panel a:hover,
+.notification-panel a:focus-visible {
+  background: #edf5f1;
+}
+
+.global-search-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: start center;
+  padding-top: 10vh;
+  background: rgb(28 43 39 / 45%);
+}
+
+.global-search-modal {
+  width: min(620px, calc(100% - 2rem));
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 1rem;
+  background: #fff;
+  border-radius: .75rem;
+  box-shadow: 0 20px 50px rgb(28 43 39 / 25%);
+}
+
+.global-search-modal label {
+  display: grid;
+  gap: .35rem;
+  font-weight: 700;
+}
+
+.global-search-modal input {
+  width: 100%;
+  font-size: 1rem;
+}
+
+.global-search-modal ul {
+  display: grid;
+  gap: .35rem;
+  margin: .75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.global-search-modal li button {
+  width: 100%;
+  display: grid;
+  gap: .15rem;
+  background: transparent;
+  color: inherit;
+  border: 1px solid #edf1ef;
+  text-align: left;
+}
+
+.global-search-modal li button:hover,
+.global-search-modal li button:focus-visible {
+  border-color: var(--or);
+  background: #f8faf9;
+}
+
+.global-search-modal li span {
+  color: #64736e;
+  font-size: .82rem;
+}
+
+.settings-page {
+  max-width: 1120px;
+  width: calc(100% - 2rem);
+  margin: 2rem auto;
+}
+
+.settings-card {
+  margin-bottom: 1rem;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #dde5e1;
+  border-radius: .75rem;
+}
+
+.settings-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+
+.settings-card dl div {
+  padding-bottom: .65rem;
+  border-bottom: 1px solid #edf1ef;
+}
+
+.settings-card dt {
+  color: #64736e;
+  font-size: .85rem;
+}
+
+.settings-card dd {
+  margin: .25rem 0 0;
+  font-weight: 700;
+}
+
+.settings-card fieldset {
+  display: flex;
+  gap: 1.25rem;
+  margin: .75rem 0;
+  border: 0;
+  padding: 0;
+}
+
+.settings-card fieldset label {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+
+.settings-card fieldset input {
+  width: auto;
+}
+
+.settings-message {
+  padding: .75rem 1rem;
+  background: #edf5f1;
+  border-radius: .55rem;
+  color: var(--vert);
+}
+
+.danger-card {
+  border-color: #eccaca;
 }
 
 .page-header {
@@ -1616,6 +1889,33 @@ th {
 
   .profile div {
     display: none;
+  }
+
+  .global-actions {
+    margin-left: auto;
+  }
+
+  .global-search-button span,
+  .global-search-button kbd {
+    display: none;
+  }
+
+  .global-search-button {
+    width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .global-search-button::before {
+    content: '⌕';
+  }
+
+  .notification-button {
+    min-height: 44px;
+  }
+
+  .settings-card dl {
+    grid-template-columns: 1fr;
   }
 
   .data-table-toolbar,
