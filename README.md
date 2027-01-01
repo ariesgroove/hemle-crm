@@ -99,14 +99,66 @@ La réinitialisation des données est réservée à l’administrateur. La réin
 
 Les écrans sont vérifiés aux largeurs 360, 768 et 1440 px. La navigation utilise des éléments clavier natifs, des liens visibles, des états actifs, des labels et des alternatives textuelles aux graphiques. Les thèmes respectent un contraste lisible et `prefers-reduced-motion` désactive les animations décoratives.
 
-Méthode de mesure recommandée :
+## Captures réelles
 
-1. Ouvrir les vues desktop 1440 px et mobile 360 px dans Chrome DevTools.
-2. Activer CPU 4× slow-down pour simuler un appareil mobile.
-3. Mesurer chaque route avec Lighthouse ou PageSpeed Insights.
-4. Noter le LCP, le CLS, le TBT/INP et la taille du bundle.
+![Landing HEMLÉ](public/captures/landing-1440.png)
 
-Les résultats peuvent varier selon le réseau DummyJSON. Aucun chiffre de performance fictif n’est intégré au produit.
+![Tableau de bord 1440 clair](public/captures/dashboard-1440-light.png)
+
+![Tableau de bord 1440 sombre](public/captures/dashboard-1440-dark.png)
+
+![Liste des clients](public/captures/clients-1440-light.png)
+
+![Pipeline commercial](public/captures/pipeline-1440-light.png)
+
+![Tableau de bord 360 clair](public/captures/dashboard-360-light.png)
+
+## Mesures Lighthouse réelles
+
+Mesures effectuées le 1er janvier 2027 sur `https://hemle-crm.vercel.app` avec Lighthouse 13.9.1 et Chromium Headless 159.
+
+Mobile :
+
+| Indicateur | Résultat |
+|---|---:|
+| Performance | 37/100 |
+| Accessibilité | 94/100 |
+| Bonnes pratiques | 100/100 |
+| SEO | 91/100 |
+| FCP | 1.1 s |
+| LCP | 7.9 s |
+| TBT | 8240 ms |
+| CLS | 0.039 |
+| Speed Index | 10.1 s |
+| Temps interactif | 10.2 s |
+
+Ordinateur :
+
+| Indicateur | Résultat |
+|---|---:|
+| Performance | 75/100 |
+| Accessibilité | 94/100 |
+| Bonnes pratiques | 100/100 |
+| SEO | 91/100 |
+| FCP | 0.3 s |
+| LCP | 0.3 s |
+| TBT | 600 ms |
+| CLS | 0.072 |
+| Speed Index | 0.9 s |
+| Temps interactif | 1.0 s |
+
+Protocole :
+
+1. Profils Lighthouse mobile par défaut et preset `desktop`.
+2. URL testée : `https://hemle-crm.vercel.app`.
+3. Résultats bruts conservés dans `public/lighthouse/mobile.json` et `public/lighthouse/desktop.json`.
+4. Les captures Playwright sont produites avec les scripts locaux sans réseau simulé.
+
+Limites :
+
+- Une application authentifiée doit d’abord charger les données DummyJSON et les données IndexedDB.
+- Les résultats peuvent changer selon la localisation réseau, le cache Vercel, DummyJSON et la machine utilisée.
+- Ces chiffres sont ceux d’une exécution réelle; ils ne constituent pas une garantie permanente.
 
 ## Vérifications à effectuer
 

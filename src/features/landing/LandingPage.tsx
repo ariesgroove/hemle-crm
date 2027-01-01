@@ -49,35 +49,11 @@ export function LandingPage() {
           </div>
 
           <div className="landing-preview" aria-label="Aperçu du tableau de bord HEMLÉ">
-            <div className="landing-preview-bar">
-              <span className="landing-logo-mini">H</span>
-              <span>HEMLÉ</span>
-              <div><i /><i /><i /></div>
-            </div>
-            <aside>
-              <strong>Pilotage</strong>
-              <span className="active">Tableau de bord</span>
-              <span>Analyses</span>
-              <strong>Commerce</strong>
-              <span>Clients</span>
-              <span>Opportunités</span>
-            </aside>
-            <div className="landing-preview-content">
-              <h2>Tableau de bord</h2>
-              <div className="landing-preview-kpis">
-                <article><span>Clients</span><strong>30</strong></article>
-                <article><span>Pipeline</span><strong>Calculé</strong></article>
-                <article><span>Devis</span><strong>Calculés</strong></article>
-                <article><span>Tâches</span><strong>Calculées</strong></article>
-              </div>
-              <div className="landing-preview-chart">
-                <span style={{ height: '42%' }} />
-                <span style={{ height: '68%' }} />
-                <span style={{ height: '54%' }} />
-                <span style={{ height: '82%' }} />
-                <span style={{ height: '64%' }} />
-              </div>
-            </div>
+            <img
+              src="/captures/dashboard-1440-light.png"
+              alt="Capture réelle du tableau de bord HEMLÉ"
+              loading="lazy"
+            />
           </div>
         </section>
 
@@ -119,19 +95,20 @@ export function LandingPage() {
           </div>
           <div className="landing-screens">
             <article>
-              <header><strong>Pipeline</strong><span>5 étapes</span></header>
-              <div className="landing-kanban">
-                <div><b>Prospect</b><i /><i /></div>
-                <div><b>Qualifié</b><i /><i /></div>
-                <div><b>Proposition</b><i /></div>
-                <div><b>Gagné</b><i /></div>
-              </div>
+              <header><strong>Pipeline</strong><span>Capture réelle</span></header>
+              <img
+                src="/captures/pipeline-1440-light.png"
+                alt="Capture réelle du pipeline commercial HEMLÉ"
+                loading="lazy"
+              />
             </article>
             <article>
-              <header><strong>Clients</strong><span>Recherche active</span></header>
-              <div className="landing-client-row"><i /><b>Client</b><span>Entreprise</span></div>
-              <div className="landing-client-row"><i /><b>Client</b><span>Entreprise</span></div>
-              <div className="landing-client-row"><i /><b>Client</b><span>Entreprise</span></div>
+              <header><strong>Clients</strong><span>Capture réelle</span></header>
+              <img
+                src="/captures/clients-1440-light.png"
+                alt="Capture réelle de la liste des clients HEMLÉ"
+                loading="lazy"
+              />
             </article>
           </div>
         </section>
