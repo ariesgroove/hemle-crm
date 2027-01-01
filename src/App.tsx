@@ -1,4 +1,4 @@
-import { BrowserRouter, Link, Navigate, Route, Routes, useParams } from 'react-router'
+import { BrowserRouter, Link, Route, Routes, useParams } from 'react-router'
 import { ProtectedRoute } from './app/ProtectedRoute'
 import { LoginPage } from './features/auth/LoginPage'
 import { ClientsPage } from './features/clients/ClientsPage'
@@ -16,6 +16,7 @@ import { TasksPage } from './features/tasks/TasksPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { AnalysesPage } from './features/reports/AnalysesPage'
 import { SettingsPage } from './features/settings/SettingsPage'
+import { LandingPage } from './features/landing/LandingPage'
 
 function Message({ titre }: { titre: string }) {
   return (
@@ -38,7 +39,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/connexion" replace />} />
+        <Route path="/" element={<LandingPage />} />
         <Route path="/connexion" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/tableau-de-bord" element={<DashboardPage />} />
