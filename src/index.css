@@ -2979,3 +2979,75 @@ th {
     animation: none;
   }
 }
+
+.status-page,
+.route-fallback {
+  max-width: 760px;
+  min-height: 420px;
+  margin: 6rem auto;
+  width: calc(100% - 2rem);
+  place-content: center;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #dde5e1;
+  border-radius: 16px;
+  padding: 2rem;
+}
+
+.status-code {
+  margin: 0;
+  color: var(--or);
+  font-size: 5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.status-actions {
+  display: flex;
+  justify-content: center;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+}
+
+.route-fallback {
+  min-height: 500px;
+  align-content: start;
+  padding: 1.5rem;
+  text-align: left;
+}
+
+.route-skeleton-header {
+  width: 38%;
+  height: 38px;
+  margin-bottom: 1.25rem;
+  border-radius: 8px;
+  background: #edf1ef;
+  animation: skeleton-shimmer 1.4s infinite;
+  background-size: 200% 100%;
+}
+
+.route-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .75rem;
+}
+
+.route-skeleton-grid span {
+  height: 180px;
+  border-radius: 10px;
+  background: #edf1ef;
+  animation: skeleton-shimmer 1.4s infinite;
+  background-size: 200% 100%;
+}
+
+@media (max-width: 768px) {
+  .status-page,
+  .route-fallback {
+    margin: 2rem auto;
+  }
+
+  .route-skeleton-grid {
+    grid-template-columns: 1fr;
+  }
+}

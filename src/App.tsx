@@ -1,44 +1,40 @@
-import { BrowserRouter, Link, Route, Routes, useParams } from 'react-router'
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Route, Routes, useParams } from 'react-router'
 import { ProtectedRoute } from './app/ProtectedRoute'
-import { LoginPage } from './features/auth/LoginPage'
-import { ClientsPage } from './features/clients/ClientsPage'
-import { ClientDetailPage } from './features/clients/ClientDetailPage'
-import { ClientFormPage } from './features/clients/ClientFormPage'
-import { CompaniesPage } from './features/companies/CompaniesPage'
-import { CompanyDetailPage } from './features/companies/CompanyDetailPage'
-import { PipelinePage } from './features/opportunities/PipelinePage'
-import { OpportunityDetailPage } from './features/opportunities/OpportunityDetailPage'
-import { OpportunityFormPage } from './features/opportunities/OpportunityFormPage'
-import { ProductsPage } from './features/products/ProductsPage'
-import { QuotesPage } from './features/quotes/QuotesPage'
-import { QuoteDetailPage } from './features/quotes/QuoteDetailPage'
-import { TasksPage } from './features/tasks/TasksPage'
-import { DashboardPage } from './features/dashboard/DashboardPage'
-import { AnalysesPage } from './features/reports/AnalysesPage'
-import { SettingsPage } from './features/settings/SettingsPage'
-import { LandingPage } from './features/landing/LandingPage'
+import { RouteFallback } from './app/RouteFallback'
+import { ForbiddenPage, NotFoundPage } from './app/StatusPages'
 
-function Message({ titre }: { titre: string }) {
-  return (
-    <main>
-      <h1>{titre}</h1>
-      <Link to="/tableau-de-bord">Retour au tableau de bord</Link>
-    </main>
-  )
-}
+const LoginPage = lazy(() => import('./features/auth/LoginPage').then((module) => ({ default: module.LoginPage })))
+const LandingPage = lazy(() => import('./features/landing/LandingPage').then((module) => ({ default: module.LandingPage })))
+const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then((module) => ({ default: module.DashboardPage })))
+const ClientsPage = lazy(() => import('./features/clients/ClientsPage').then((module) => ({ default: module.ClientsPage })))
+const ClientDetailPage = lazy(() => import('./features/clients/ClientDetailPage').then((module) => ({ default: module.ClientDetailPage })))
+const ClientFormPage = lazy(() => import('./features/clients/ClientFormPage').then((module) => ({ default: module.ClientFormPage })))
+const CompaniesPage = lazy(() => import('./features/companies/CompaniesPage').then((module) => ({ default: module.CompaniesPage })))
+const CompanyDetailPage = lazy(() => import('./features/companies/CompanyDetailPage').then((module) => ({ default: module.CompanyDetailPage })))
+const PipelinePage = lazy(() => import('./features/opportunities/PipelinePage').then((module) => ({ default: module.PipelinePage })))
+const OpportunityDetailPage = lazy(() => import('./features/opportunities/OpportunityDetailPage').then((module) => ({ default: module.OpportunityDetailPage })))
+const OpportunityFormPage = lazy(() => import('./features/opportunities/OpportunityFormPage').then((module) => ({ default: module.OpportunityFormPage })))
+const ProductsPage = lazy(() => import('./features/products/ProductsPage').then((module) => ({ default: module.ProductsPage })))
+const QuotesPage = lazy(() => import('./features/quotes/QuotesPage').then((module) => ({ default: module.QuotesPage })))
+const QuoteDetailPage = lazy(() => import('./features/quotes/QuoteDetailPage').then((module) => ({ default: module.QuoteDetailPage })))
+const TasksPage = lazy(() => import('./features/tasks/TasksPage').then((module) => ({ default: module.TasksPage })))
+const AnalysesPage = lazy(() => import('./features/reports/AnalysesPage').then((module) => ({ default: module.AnalysesPage })))
+const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })))
 
 function ClientEditRoute() {
   const { id } = useParams()
   const parsedId = Number(id)
   return Number.isInteger(parsedId) && parsedId > 0
     ? <ClientFormPage clientId={parsedId} />
-    : <Message titre="404 : client introuvable" />
+    : <NotFoundPage />
 }
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/connexion" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
@@ -59,13 +55,14 @@ export default function App() {
           <Route path="/produits" element={<ProductsPage />} />
           <Route path="/taches" element={<TasksPage />} />
           <Route path="/parametres" element={<SettingsPage />} />
-          <Route path="/403" element={<Message titre="403 : accès refusé" />} />
+          <Route path="/403" element={<ForbiddenPage />} />
         </Route>
         <Route element={<ProtectedRoute role="admin" />}>
-          <Route path="/administration" element={<Message titre="Administration" />} />
+          <Route path="/administration" element={<DashboardPage />} />
         </Route>
-        <Route path="*" element={<Message titre="404 : page introuvable" />} />
-      </Routes>
+        <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }
