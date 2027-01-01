@@ -100,7 +100,20 @@ export function getQuotesByClient(clientId: number): Promise<Quote[]> {
   return db.quotes.where('clientId').equals(clientId).toArray()
 }
 
+export async function deleteQuote(id: number): Promise<void> {
+  await ensureMinimumId('quotes', id)
+  await db.quotes.delete(id)
+  await addHistoryEntry('quote', id, 'Devis supprimé')
+}
+
 export async function saveQuote(quote: Quote): Promise<Quote> {
+  if (quote.lines.length === 0) throw new Error('Le devis doit contenir au moins un produit.')
+  if (quote.lines.some((line) => line.quantity <= 0)) {
+    throw new Error('Chaque quantité doit être supérieure à zéro.')
+  }
+  if (quote.lines.some((line) => line.discount < 0 || line.discount > 100)) {
+    throw new Error('Chaque remise doit être comprise entre 0 et 100 %.')
+  }
   const updated = { ...quote, updatedAt: nowIso() }
   await db.quotes.put(updated)
   await addHistoryEntry('quote', updated.id, 'Devis enregistré')

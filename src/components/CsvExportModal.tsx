@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { escapeCsv, escapeFormula } from '../lib/csv'
 
 export type CsvColumn<T> = {
   key: string
@@ -14,17 +15,6 @@ type CsvExportModalProps<T> = {
   columns: CsvColumn<T>[]
   onClose: () => void
   fileName: string
-}
-
-function escapeFormula(value: string | number): string {
-  let text = String(value)
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`
-  return text
-}
-
-function escapeCsv(value: string | number): string {
-  const text = escapeFormula(value)
-  return `"${text.replace(/"/g, '""')}"`
 }
 
 export function CsvExportModal<T>({

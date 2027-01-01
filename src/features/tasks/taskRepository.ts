@@ -113,6 +113,12 @@ export async function saveTask(task: Task): Promise<Task> {
   return updated
 }
 
+export async function deleteTask(id: number): Promise<void> {
+  await ensureMinimumId('tasks', id)
+  await db.tasks.delete(id)
+  await addHistoryEntry('task', id, 'Tâche supprimée')
+}
+
 export async function addTask(
   values: Omit<Task, 'id' | 'completed' | 'createdAt' | 'updatedAt' | 'history'>,
 ): Promise<Task> {

@@ -45,6 +45,8 @@ export function getClient(id: number): Promise<CrmClient | undefined> {
 }
 
 export async function addClient(client: Omit<CrmClient, 'id'>): Promise<CrmClient> {
+  const duplicate = await findDuplicateClient({ ...client, id: -1 })
+  if (duplicate) throw new Error('Un client similaire existe déjà dans cette entreprise.')
   const created = { ...client, id: await nextAvailableId('clients') }
   await db.clients.add(created)
   await addHistoryEntry('client', created.id, 'Client créé')
@@ -53,10 +55,29 @@ export async function addClient(client: Omit<CrmClient, 'id'>): Promise<CrmClien
 }
 
 export async function updateClient(client: CrmClient): Promise<CrmClient> {
+  const duplicate = await findDuplicateClient(client)
+  if (duplicate) throw new Error('Un client similaire existe déjà dans cette entreprise.')
   await db.clients.put(client)
   await addHistoryEntry('client', client.id, 'Informations du client modifiées')
   window.dispatchEvent(new CustomEvent('hemle:clients-changed'))
   return client
+}
+
+export async function findDuplicateClient(
+  client: Pick<CrmClient, 'id' | 'firstName' | 'lastName' | 'email' | 'company'>,
+): Promise<CrmClient | undefined> {
+  const clients = await db.clients.toArray()
+  return clients.find((existing) =>
+    existing.id !== client.id
+    && (
+      existing.email.toLocaleLowerCase() === client.email.toLocaleLowerCase()
+      || (
+        `${existing.firstName} ${existing.lastName}`.toLocaleLowerCase()
+          === `${client.firstName} ${client.lastName}`.toLocaleLowerCase()
+        && existing.company.name.toLocaleLowerCase() === client.company.name.toLocaleLowerCase()
+      )
+    ),
+  )
 }
 
 export async function deleteClient(id: number): Promise<void> {
@@ -71,6 +92,8 @@ export async function deleteClient(id: number): Promise<void> {
       `Suppression impossible : ${activeOpportunities.length} opportunité${activeOpportunities.length > 1 ? 's sont' : ' est'} encore active${activeOpportunities.length > 1 ? 's' : ''}.`,
     )
   }
+
+  await ensureMinimumId('clients', id)
 
   await db.transaction(
     'rw',

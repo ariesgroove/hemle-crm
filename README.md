@@ -22,6 +22,26 @@ npm run lint
 npm run preview
 ```
 
+## Tests automatisés
+
+Installer les dépendances puis lancer la suite :
+
+```bash
+npm install
+npm test
+```
+
+La suite Vitest couvre notamment l’authentification simulée, les rôles, la persistance IndexedDB, les doublons, les règles du pipeline et des devis, les identifiants locaux, les médias, les exports CSV et les échecs réseau.
+
+À vérifier manuellement :
+
+- Connexion réelle sur les comptes DummyJSON et renouvellement du JWT.
+- Glisser-déposer sur écran tactile dans plusieurs navigateurs.
+- Contrastes, pièges de focus et comportements des modales au clavier.
+- Responsive réel à 360, 768 et 1440 px.
+- Mesures Lighthouse/LCP/CLS/INP sur l’application déployée.
+- URLs publiques GitHub et Vercel dans l’environnement final.
+
 La configuration `vercel.json` conserve les routes directes côté application.
 
 ## Comptes de démonstration

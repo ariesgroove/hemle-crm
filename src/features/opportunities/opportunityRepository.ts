@@ -147,13 +147,19 @@ export async function updateOpportunity(
   return updated
 }
 
+export async function deleteOpportunity(id: number): Promise<void> {
+  await ensureMinimumId('opportunities', id)
+  await db.opportunities.delete(id)
+  await addHistoryEntry('opportunity', id, 'Opportunité supprimée')
+}
+
 export async function changeOpportunityStatus(
   opportunity: Opportunity,
   status: OpportunityStatus,
   reopening = false,
 ): Promise<Opportunity> {
   if ((opportunity.status === 'Gagné' || opportunity.status === 'Perdu') && !reopening) {
-    throw new Error('L’état terminal doit être rouvert explicitement.')
+    throw new Error('L’opportunité Gagné ou Perdu doit être rouverte explicitement.')
   }
   if (reopening && (opportunity.status !== 'Gagné' && opportunity.status !== 'Perdu')) {
     throw new Error('La réouverture concerne uniquement Gagné ou Perdu.')
