@@ -4,6 +4,8 @@ import type { Opportunity } from '../features/opportunities/types'
 import type { Product } from '../features/products/types'
 import type { Quote } from '../features/quotes/types'
 import type { Task } from '../features/tasks/types'
+import type { Attachment } from '../features/media/types'
+import type { HistoryEntry } from '../features/history/types'
 
 interface SyncState {
   key: 'users' | 'opportunities' | 'products' | 'quotes' | 'tasks'
@@ -17,6 +19,8 @@ class HemleDatabase extends Dexie {
   products!: EntityTable<Product, 'id'>
   quotes!: EntityTable<Quote, 'id'>
   tasks!: EntityTable<Task, 'id'>
+  attachments!: EntityTable<Attachment, 'id'>
+  history!: EntityTable<HistoryEntry, 'id'>
 
   constructor() {
     super('hemle-crm')
@@ -43,6 +47,16 @@ class HemleDatabase extends Dexie {
       products: 'id, title, category, price, stock',
       quotes: 'id, clientId, status, updatedAt',
       tasks: 'id, dueDate, priority, status, owner, clientId, opportunityId',
+    })
+    this.version(5).stores({
+      clients: 'id, firstName, lastName, email, age',
+      syncState: 'key',
+      opportunities: 'id, clientId, status, dueDate',
+      products: 'id, title, category, price, stock',
+      quotes: 'id, clientId, status, updatedAt',
+      tasks: 'id, dueDate, priority, status, owner, clientId, opportunityId',
+      attachments: 'id, ownerType, ownerId, createdAt',
+      history: 'id, ownerType, ownerId, date',
     })
   }
 }

@@ -6,6 +6,8 @@ import { getProducts } from '../products/productRepository'
 import type { Product } from '../products/types'
 import { getQuote, quoteTotals, saveQuote } from './quoteRepository'
 import { QUOTE_STATUSES, type Quote, type QuoteLine, type QuoteStatus } from './types'
+import { MediaManager } from '../media/MediaManager'
+import { HistoryList } from '../history/HistoryList'
 
 export function QuoteDetailPage() {
   const { id } = useParams()
@@ -303,6 +305,8 @@ export function QuoteDetailPage() {
           <p>Ce montant constitue une simulation de devis, pas une vente encaissée.</p>
         </footer>
       </section>
+      <MediaManager ownerType="quote" ownerId={quote.id} />
+      <HistoryList ownerType="quote" ownerId={quote.id} />
     </main>
   )
 }

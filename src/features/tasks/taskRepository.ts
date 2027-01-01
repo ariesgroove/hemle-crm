@@ -1,6 +1,7 @@
 import { db } from '../../lib/db'
 import { getOpportunities } from '../opportunities/opportunityRepository'
 import type { Task, TaskPriority, TaskStatus } from './types'
+import { addHistoryEntry } from '../history/historyRepository'
 
 type Todo = {
   id: number
@@ -102,6 +103,7 @@ export async function saveTask(task: Task): Promise<Task> {
     updatedAt: new Date().toISOString(),
   }
   await db.tasks.put(updated)
+  await addHistoryEntry('task', updated.id, 'Tâche modifiée')
   return updated
 }
 
@@ -124,6 +126,7 @@ export async function addTask(
     }],
   }
   await db.tasks.add(task)
+  await addHistoryEntry('task', task.id, 'Tâche créée')
   return task
 }
 
@@ -136,5 +139,6 @@ export async function setTaskCompleted(task: Task, completed: boolean): Promise<
     history: taskHistory(task, completed ? 'Tâche accomplie' : 'Tâche remise à faire'),
   }
   await db.tasks.put(updated)
+  await addHistoryEntry('task', updated.id, completed ? 'Tâche accomplie' : 'Tâche remise à faire')
   return updated
 }

@@ -1,6 +1,7 @@
 import { db } from '../../lib/db'
 import { getClient, initializeClients } from '../clients/clientRepository'
 import type { Quote, QuoteLine } from './types'
+import { addHistoryEntry } from '../history/historyRepository'
 
 type CartProduct = {
   id: number
@@ -96,6 +97,7 @@ export function getQuotesByClient(clientId: number): Promise<Quote[]> {
 export async function saveQuote(quote: Quote): Promise<Quote> {
   const updated = { ...quote, updatedAt: nowIso() }
   await db.quotes.put(updated)
+  await addHistoryEntry('quote', updated.id, 'Devis enregistré')
   return updated
 }
 
@@ -117,6 +119,7 @@ export async function addQuoteLineToDraft(
       : [...existingDraft.lines, { productId, title, unitPrice, quantity: 1, discount: 0 }]
     const updated = { ...existingDraft, lines, updatedAt: nowIso() }
     await db.quotes.put(updated)
+    await addHistoryEntry('quote', updated.id, 'Produit ajouté au devis')
     return updated
   }
 
@@ -137,5 +140,6 @@ export async function addQuoteLineToDraft(
     updatedAt: now.toISOString(),
   }
   await db.quotes.add(quote)
+  await addHistoryEntry('quote', quote.id, 'Devis créé avec une ligne produit')
   return quote
 }

@@ -1,5 +1,6 @@
 import { db } from '../../lib/db'
 import type { CrmClient } from './types'
+import { addHistoryEntry } from '../history/historyRepository'
 
 const API_URL = 'https://dummyjson.com/users?limit=100'
 
@@ -41,17 +42,20 @@ export async function addClient(client: Omit<CrmClient, 'id'>): Promise<CrmClien
   const highestId = await db.clients.orderBy('id').last()
   const created = { ...client, id: (highestId?.id ?? 0) + 1 }
   await db.clients.add(created)
+  await addHistoryEntry('client', created.id, 'Client créé')
   window.dispatchEvent(new CustomEvent('hemle:clients-changed'))
   return created
 }
 
 export async function updateClient(client: CrmClient): Promise<CrmClient> {
   await db.clients.put(client)
+  await addHistoryEntry('client', client.id, 'Informations du client modifiées')
   window.dispatchEvent(new CustomEvent('hemle:clients-changed'))
   return client
 }
 
 export async function deleteClient(id: number): Promise<void> {
   await db.clients.delete(id)
+  await addHistoryEntry('client', id, 'Client supprimé')
   window.dispatchEvent(new CustomEvent('hemle:clients-changed'))
 }

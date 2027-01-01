@@ -10,6 +10,8 @@ import { getQuotesByClient, quoteTotals } from '../quotes/quoteRepository'
 import type { Quote } from '../quotes/types'
 import { getTasksByClient } from '../tasks/taskRepository'
 import type { Task } from '../tasks/types'
+import { MediaManager } from '../media/MediaManager'
+import { HistoryList } from '../history/HistoryList'
 
 export function ClientDetailPage() {
   const { id } = useParams()
@@ -183,6 +185,8 @@ export function ClientDetailPage() {
           </ul>
         )}
       </section>
+      <MediaManager ownerType="client" ownerId={client.id} />
+      <HistoryList ownerType="client" ownerId={client.id} />
     </main>
   )
 }

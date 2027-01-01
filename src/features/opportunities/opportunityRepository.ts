@@ -1,6 +1,7 @@
 import { db } from '../../lib/db'
 import { getClient, initializeClients } from '../clients/clientRepository'
 import type { Opportunity, OpportunityHistory, OpportunityStatus } from './types'
+import { addHistoryEntry } from '../history/historyRepository'
 
 type Cart = {
   id: number
@@ -113,6 +114,7 @@ export async function addOpportunity(
     }],
   }
   await db.opportunities.add(opportunity)
+  await addHistoryEntry('opportunity', opportunity.id, 'Opportunité créée')
   return opportunity
 }
 
@@ -127,6 +129,7 @@ export async function updateOpportunity(
     history: addHistory(opportunity, action, author),
   }
   await db.opportunities.put(updated)
+  await addHistoryEntry('opportunity', updated.id, action)
   return updated
 }
 

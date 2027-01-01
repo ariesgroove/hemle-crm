@@ -10,6 +10,8 @@ import {
 import type { Opportunity } from './types'
 import { getTasksByOpportunity } from '../tasks/taskRepository'
 import type { Task } from '../tasks/types'
+import { MediaManager } from '../media/MediaManager'
+import { HistoryList } from '../history/HistoryList'
 
 export function OpportunityDetailPage() {
   const { id } = useParams()
@@ -168,6 +170,8 @@ export function OpportunityDetailPage() {
           </ul>
         )}
       </section>
+      <MediaManager ownerType="opportunity" ownerId={opportunity.id} />
+      <HistoryList ownerType="opportunity" ownerId={opportunity.id} />
     </main>
   )
 }
