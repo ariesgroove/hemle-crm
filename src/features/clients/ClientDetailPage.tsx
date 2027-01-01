@@ -8,6 +8,8 @@ import { weightedValue } from '../opportunities/opportunityRepository'
 import type { CrmClient } from './types'
 import { getQuotesByClient, quoteTotals } from '../quotes/quoteRepository'
 import type { Quote } from '../quotes/types'
+import { getTasksByClient } from '../tasks/taskRepository'
+import type { Task } from '../tasks/types'
 
 export function ClientDetailPage() {
   const { id } = useParams()
@@ -20,6 +22,7 @@ export function ClientDetailPage() {
   const [error, setError] = useState('')
   const [opportunities, setOpportunities] = useState<Opportunity[]>([])
   const [quotes, setQuotes] = useState<Quote[]>([])
+  const [tasks, setTasks] = useState<Task[]>([])
 
   const returnQuery = searchParams.get('return')
   const backUrl = returnQuery ? `/clients?${returnQuery}` : '/clients'
@@ -38,6 +41,7 @@ export function ClientDetailPage() {
         setClient(found)
         setOpportunities(await getOpportunitiesByClient(found.id))
         setQuotes(await getQuotesByClient(found.id))
+        setTasks(await getTasksByClient(found.id))
         setStatus('ready')
       }
     }
@@ -157,6 +161,23 @@ export function ClientDetailPage() {
                   <span>{quote.status}</span>
                   <span>{quoteTotals(quote.lines).total.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}</span>
                 </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="client-tasks">
+        <h2>Tâches ({tasks.length})</h2>
+        {tasks.length === 0 ? (
+          <p>Aucune tâche liée à ce client.</p>
+        ) : (
+          <ul>
+            {tasks.map((task) => (
+              <li key={task.id}>
+                <strong>{task.title}</strong>
+                <span>{task.status} · {task.priority}</span>
+                <time dateTime={task.dueDate}>{new Date(`${task.dueDate}T00:00:00`).toLocaleDateString('fr-FR')}</time>
               </li>
             ))}
           </ul>

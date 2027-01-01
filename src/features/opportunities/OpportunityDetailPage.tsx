@@ -8,6 +8,8 @@ import {
   weightedValue,
 } from './opportunityRepository'
 import type { Opportunity } from './types'
+import { getTasksByOpportunity } from '../tasks/taskRepository'
+import type { Task } from '../tasks/types'
 
 export function OpportunityDetailPage() {
   const { id } = useParams()
@@ -15,6 +17,7 @@ export function OpportunityDetailPage() {
   const [client, setClient] = useState<CrmClient | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading')
   const [error, setError] = useState('')
+  const [tasks, setTasks] = useState<Task[]>([])
 
   useEffect(() => {
     const opportunityId = Number(id)
@@ -30,6 +33,7 @@ export function OpportunityDetailPage() {
         }
         setOpportunity(found)
         setClient(await getClient(found.clientId) ?? null)
+        setTasks(await getTasksByOpportunity(found.id))
         setStatus('ready')
       } catch (caught) {
         if (!cancelled) {
@@ -145,6 +149,23 @@ export function OpportunityDetailPage() {
               </li>
             ))}
           </ol>
+        )}
+      </section>
+
+      <section className="opportunity-tasks">
+        <h2>Tâches ({tasks.length})</h2>
+        {tasks.length === 0 ? (
+          <p>Aucune tâche liée à cette opportunité.</p>
+        ) : (
+          <ul>
+            {tasks.map((task) => (
+              <li key={task.id}>
+                <strong>{task.title}</strong>
+                <span>{task.status} · {task.priority}</span>
+                <time dateTime={task.dueDate}>{new Date(`${task.dueDate}T00:00:00`).toLocaleDateString('fr-FR')}</time>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
     </main>

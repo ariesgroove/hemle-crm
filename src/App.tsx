@@ -12,6 +12,7 @@ import { OpportunityFormPage } from './features/opportunities/OpportunityFormPag
 import { ProductsPage } from './features/products/ProductsPage'
 import { QuotesPage } from './features/quotes/QuotesPage'
 import { QuoteDetailPage } from './features/quotes/QuoteDetailPage'
+import { TasksPage } from './features/tasks/TasksPage'
 
 function Dashboard() {
   return (
@@ -72,7 +73,7 @@ export default function App() {
           <Route path="/devis" element={<QuotesPage />} />
           <Route path="/devis/:id" element={<QuoteDetailPage />} />
           <Route path="/produits" element={<ProductsPage />} />
-          <Route path="/taches" element={<TemporaryPage titre="Tâches" />} />
+          <Route path="/taches" element={<TasksPage />} />
           <Route path="/parametres" element={<TemporaryPage titre="Paramètres" />} />
           <Route path="/403" element={<Message titre="403 : accès refusé" />} />
         </Route>

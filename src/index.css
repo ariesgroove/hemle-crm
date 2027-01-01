@@ -919,6 +919,221 @@ th {
   font-size: .85rem;
 }
 
+.tasks-page {
+  max-width: 1120px;
+  width: calc(100% - 2rem);
+  margin: 2rem auto;
+}
+
+.task-toolbar {
+  display: flex;
+  align-items: end;
+  gap: .75rem;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #dde5e1;
+  border-radius: .75rem;
+}
+
+.task-toolbar label {
+  display: grid;
+  gap: .35rem;
+  flex: 1;
+  font-weight: 700;
+}
+
+.task-toolbar select {
+  width: 100%;
+  font: inherit;
+  padding: .65rem;
+  border: 1px solid #b9c4c0;
+  border-radius: .5rem;
+  background: #fff;
+}
+
+.task-view-switch {
+  display: flex;
+  gap: .35rem;
+}
+
+.task-view-switch button {
+  background: transparent;
+  color: var(--vert);
+  border: 1px solid #b9c4c0;
+}
+
+.task-view-switch button.active {
+  background: var(--vert);
+  color: #fff;
+}
+
+.task-list {
+  display: grid;
+  gap: .65rem;
+}
+
+.task-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #dde5e1;
+  border-radius: .75rem;
+}
+
+.task-row.completed h2,
+.task-row.completed p {
+  opacity: .65;
+  text-decoration: line-through;
+}
+
+.task-row h2 {
+  margin: 0 0 .25rem;
+  font-size: 1rem;
+}
+
+.task-row p {
+  margin: .15rem 0;
+  color: #64736e;
+  font-size: .88rem;
+}
+
+.task-row a {
+  color: var(--vert);
+}
+
+.task-calendar {
+  background: #fff;
+  border: 1px solid #dde5e1;
+  border-radius: .75rem;
+  overflow: hidden;
+}
+
+.task-calendar > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border-bottom: 1px solid #dde5e1;
+}
+
+.task-calendar > header h2 {
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(100px, 1fr));
+  overflow-x: auto;
+}
+
+.calendar-grid > strong {
+  padding: .65rem;
+  background: #f3f6f4;
+  border-right: 1px solid #dde5e1;
+  text-align: center;
+}
+
+.calendar-day {
+  min-height: 120px;
+  padding: .5rem;
+  border-top: 1px solid #dde5e1;
+  border-right: 1px solid #dde5e1;
+}
+
+.calendar-day.empty {
+  background: #fafcfb;
+}
+
+.calendar-day time {
+  display: block;
+  margin-bottom: .35rem;
+  color: #64736e;
+  font-size: .82rem;
+}
+
+.calendar-day button {
+  width: 100%;
+  margin-bottom: .35rem;
+  padding: .35rem;
+  background: #edf5f1;
+  color: var(--vert);
+  text-align: left;
+  font-size: .78rem;
+}
+
+.task-modal {
+  position: relative;
+  width: min(620px, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem;
+  background: #fff;
+  border-radius: .75rem;
+}
+
+.task-modal form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+
+.task-modal label {
+  display: grid;
+  gap: .35rem;
+  font-weight: 700;
+}
+
+.task-modal input,
+.task-modal select {
+  width: 100%;
+}
+
+.task-modal .form-actions,
+.task-modal .error {
+  grid-column: 1 / -1;
+}
+
+.client-tasks,
+.opportunity-tasks {
+  margin-top: 1rem;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #dde5e1;
+  border-radius: .75rem;
+}
+
+.client-tasks ul,
+.opportunity-tasks ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.client-tasks li,
+.opportunity-tasks li {
+  display: grid;
+  padding: .75rem;
+  border: 1px solid #edf1ef;
+  border-radius: .65rem;
+}
+
+.client-tasks span,
+.client-tasks time,
+.opportunity-tasks span,
+.opportunity-tasks time {
+  color: #64736e;
+  font-size: .85rem;
+}
+
 .pipeline-page,
 .opportunity-detail-page,
 .opportunity-form-page {
@@ -1317,6 +1532,25 @@ th {
 
   .bulk-actions {
     display: grid;
+  }
+
+  .task-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .task-row {
+    grid-template-columns: auto 1fr;
+  }
+
+  .task-row > button {
+    grid-column: 2;
+  }
+
+  .task-modal form,
+  .client-tasks ul,
+  .opportunity-tasks ul {
+    grid-template-columns: 1fr;
   }
 }
 

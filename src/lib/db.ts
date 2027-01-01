@@ -3,9 +3,10 @@ import type { CrmClient } from '../features/clients/types'
 import type { Opportunity } from '../features/opportunities/types'
 import type { Product } from '../features/products/types'
 import type { Quote } from '../features/quotes/types'
+import type { Task } from '../features/tasks/types'
 
 interface SyncState {
-  key: 'users' | 'opportunities' | 'products' | 'quotes'
+  key: 'users' | 'opportunities' | 'products' | 'quotes' | 'tasks'
   initializedAt: string
 }
 
@@ -15,6 +16,7 @@ class HemleDatabase extends Dexie {
   opportunities!: EntityTable<Opportunity, 'id'>
   products!: EntityTable<Product, 'id'>
   quotes!: EntityTable<Quote, 'id'>
+  tasks!: EntityTable<Task, 'id'>
 
   constructor() {
     super('hemle-crm')
@@ -33,6 +35,14 @@ class HemleDatabase extends Dexie {
       opportunities: 'id, clientId, status, dueDate',
       products: 'id, title, category, price, stock',
       quotes: 'id, clientId, status, updatedAt',
+    })
+    this.version(4).stores({
+      clients: 'id, firstName, lastName, email, age',
+      syncState: 'key',
+      opportunities: 'id, clientId, status, dueDate',
+      products: 'id, title, category, price, stock',
+      quotes: 'id, clientId, status, updatedAt',
+      tasks: 'id, dueDate, priority, status, owner, clientId, opportunityId',
     })
   }
 }
