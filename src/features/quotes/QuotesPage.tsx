@@ -6,9 +6,13 @@ import type { CrmClient } from '../clients/types'
 import { initializeQuotes, quoteTotals, saveQuote } from './quoteRepository'
 import { QUOTE_STATUSES, type Quote, type QuoteStatus } from './types'
 import { CsvExportModal, type CsvColumn } from '../../components/CsvExportModal'
+import { BulkActionReport, type BulkFailure } from '../../components/BulkActionReport'
+import { useAuth } from '../auth/authStore'
+import { db } from '../../lib/db'
 
 export function QuotesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const user = useAuth((state) => state.user)
   const [quotes, setQuotes] = useState<Quote[]>([])
   const [clients, setClients] = useState<Record<number, CrmClient>>({})
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -18,6 +22,12 @@ export function QuotesPage() {
   const [allSelected, setAllSelected] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const [bulkReport, setBulkReport] = useState('')
+  const [bulkSuccess, setBulkSuccess] = useState(0)
+  const [bulkFailures, setBulkFailures] = useState<BulkFailure[]>([])
+  const [bulkBlocked, setBulkBlocked] = useState<BulkFailure[]>([])
+  const [retryIds, setRetryIds] = useState<number[]>([])
+  const [retryStatus, setRetryStatus] = useState<QuoteStatus | null>(null)
+  const [retryAction, setRetryAction] = useState<'status' | 'delete' | null>(null)
 
   const search = searchParams.get('q') ?? ''
   const statusFilter = searchParams.get('status') ?? ''
@@ -149,45 +159,110 @@ export function QuotesPage() {
     if (ids.size === 0) return
     if (!window.confirm(`Changer le statut de ${ids.size} devis ?`)) return
     const updated: Quote[] = []
+    const failureRows: BulkFailure[] = []
     for (const quote of quotes.filter((item) => ids.has(item.id))) {
       try {
         updated.push(await saveQuote({ ...quote, status: bulkStatus }))
-      } catch {
-        // Répertorié dans le compte rendu ci-dessous.
+      } catch (caught) {
+        failureRows.push({
+          id: quote.id,
+          label: quote.reference,
+          reason: caught instanceof Error ? caught.message : 'Échec de l’enregistrement.',
+        })
       }
     }
     const map = new Map(updated.map((quote) => [quote.id, quote]))
     setQuotes((current) => current.map((quote) => map.get(quote.id) ?? quote))
     setSelected([])
     setAllSelected(false)
-    const failures = ids.size - updated.length
-    setBulkReport(failures > 0
-      ? `${updated.length} devis mis à jour, ${failures} en échec.`
-      : `${updated.length} devis mis à jour avec succès.`)
+    setBulkSuccess(updated.length)
+    setBulkFailures(failureRows)
+    setBulkBlocked([])
+    setRetryIds(failureRows.map((item) => Number(item.id)))
+    setRetryStatus(failureRows.length > 0 ? bulkStatus : null)
+    setRetryAction(failureRows.length > 0 ? 'status' : null)
+    setBulkReport('')
   }
 
-  async function applyBulkStatusDirect(nextStatus: QuoteStatus) {
+  async function applyBulkStatusDirect(nextStatus: QuoteStatus, failureIds?: number[]) {
     const ids = new Set(
-      allSelected ? filteredRows.map((quote) => quote.id) : selected.map(Number),
+      failureIds
+        ? failureIds
+        : allSelected
+          ? filteredRows.map((quote) => quote.id)
+          : selected.map(Number),
     )
     if (ids.size === 0) return
     if (!window.confirm(`Changer ${ids.size} devis en « ${nextStatus} » ?`)) return
     const updated: Quote[] = []
+    const failureRows: BulkFailure[] = []
     for (const quote of quotes.filter((item) => ids.has(item.id))) {
       try {
         updated.push(await saveQuote({ ...quote, status: nextStatus }))
-      } catch {
-        // Le rapport indique les éléments non enregistrés.
+      } catch (caught) {
+        failureRows.push({
+          id: quote.id,
+          label: quote.reference,
+          reason: caught instanceof Error ? caught.message : 'Échec de l’enregistrement.',
+        })
       }
     }
     const map = new Map(updated.map((quote) => [quote.id, quote]))
     setQuotes((current) => current.map((quote) => map.get(quote.id) ?? quote))
     setSelected([])
     setAllSelected(false)
-    const failures = ids.size - updated.length
-    setBulkReport(failures > 0
-      ? `${updated.length} devis mis à jour, ${failures} en échec.`
-      : `${updated.length} devis mis à jour avec succès.`)
+    setBulkSuccess(updated.length)
+    setBulkFailures(failureRows)
+    setBulkBlocked([])
+    setRetryIds(failureRows.map((item) => Number(item.id)))
+    setRetryStatus(failureRows.length > 0 ? nextStatus : null)
+    setRetryAction(failureRows.length > 0 ? 'status' : null)
+    setBulkReport('')
+  }
+
+  async function deleteSelectedQuotes(failureIds?: number[]) {
+    if (user?.role !== 'admin') {
+      setBulkBlocked((allSelected ? filteredRows : quotes.filter((quote) => selected.includes(quote.id))).map((quote) => ({
+        id: quote.id,
+        label: quote.reference,
+        reason: 'Suppression réservée à l’administrateur.',
+      })))
+      return
+    }
+
+    const ids = new Set(
+      failureIds
+        ? failureIds
+        : allSelected
+          ? filteredRows.map((quote) => quote.id)
+          : selected.map(Number),
+    )
+    if (ids.size === 0) return
+    if (!window.confirm(`Supprimer ${ids.size} devis ? Cette opération ne sera pas annulée.`)) return
+
+    const failures: BulkFailure[] = []
+    let successes = 0
+    for (const quote of quotes.filter((item) => ids.has(item.id))) {
+      try {
+        await db.quotes.delete(quote.id)
+        successes += 1
+      } catch (caught) {
+        failures.push({
+          id: quote.id,
+          label: quote.reference,
+          reason: caught instanceof Error ? caught.message : 'Échec de la suppression.',
+        })
+      }
+    }
+    setQuotes((current) => current.filter((quote) => !ids.has(quote.id) || failures.some((item) => item.id === quote.id)))
+    setBulkSuccess(successes)
+    setBulkFailures(failures)
+    setBulkBlocked([])
+    setRetryIds(failures.map((item) => Number(item.id)))
+    setRetryStatus(null)
+    setRetryAction(failures.length > 0 ? 'delete' : null)
+    setSelected([])
+    setAllSelected(false)
   }
 
   const exportRows = useMemo(
@@ -231,6 +306,18 @@ export function QuotesPage() {
       </header>
 
       {bulkReport && <p className="bulk-report" role="status">{bulkReport}</p>}
+      <BulkActionReport
+        successCount={bulkSuccess}
+        failures={bulkFailures}
+        blocked={bulkBlocked}
+        onRetryFailures={() => {
+          if (retryAction === 'status' && retryStatus) {
+            void applyBulkStatusDirect(retryStatus, retryIds)
+          } else if (retryAction === 'delete') {
+            void deleteSelectedQuotes(retryIds)
+          }
+        }}
+      />
 
       <div className="quote-toolbar">
         <label>
@@ -252,6 +339,11 @@ export function QuotesPage() {
             <button type="button" onClick={() => void applyBulkStatus()}>Changer le statut</button>
             <button type="button" onClick={() => void applyBulkStatusDirect('Accepté')}>Marquer acceptés</button>
             <button type="button" onClick={() => void applyBulkStatusDirect('Refusé')}>Marquer refusés</button>
+            {user?.role === 'admin' && (
+              <button type="button" className="danger-button" onClick={() => void deleteSelectedQuotes()}>
+                Supprimer
+              </button>
+            )}
           </div>
         )}
         <button type="button" className="secondary" onClick={() => setExportOpen(true)}>Exporter CSV</button>

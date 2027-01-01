@@ -1,4 +1,4 @@
-import { db } from '../../lib/db'
+import { db, ensureMinimumId, nextAvailableId } from '../../lib/db'
 import { getOpportunities } from '../opportunities/opportunityRepository'
 import type { Task, TaskPriority, TaskStatus } from './types'
 import { addHistoryEntry } from '../history/historyRepository'
@@ -29,7 +29,11 @@ export function taskHistory(task: Task, action: string, author = 'Utilisateur') 
 
 export async function initializeTasks(): Promise<Task[]> {
   const initialized = await db.syncState.get('tasks')
-  if (initialized) return db.tasks.toArray()
+  if (initialized) {
+    const highest = await db.tasks.orderBy('id').last()
+    await ensureMinimumId('tasks', highest?.id ?? 0)
+    return db.tasks.toArray()
+  }
 
   const response = await fetch('https://dummyjson.com/todos?limit=150')
   if (!response.ok) throw new Error(`Chargement impossible (${response.status}).`)
@@ -78,6 +82,8 @@ export async function initializeTasks(): Promise<Task[]> {
       initializedAt: new Date().toISOString(),
     })
   })
+  const highest = await db.tasks.orderBy('id').last()
+  await ensureMinimumId('tasks', highest?.id ?? 0)
   return db.tasks.toArray()
 }
 
@@ -110,11 +116,10 @@ export async function saveTask(task: Task): Promise<Task> {
 export async function addTask(
   values: Omit<Task, 'id' | 'completed' | 'createdAt' | 'updatedAt' | 'history'>,
 ): Promise<Task> {
-  const existing = await db.tasks.orderBy('id').last()
   const now = new Date().toISOString()
   const task: Task = {
     ...values,
-    id: (existing?.id ?? 1000) + 1,
+    id: await nextAvailableId('tasks'),
     completed: values.status === 'Terminée',
     createdAt: now,
     updatedAt: now,

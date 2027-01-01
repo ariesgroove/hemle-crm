@@ -1,4 +1,4 @@
-import { db } from '../../lib/db'
+import { db, ensureMinimumId, nextAvailableId } from '../../lib/db'
 import type { CrmClient } from './types'
 import { addHistoryEntry } from '../history/historyRepository'
 
@@ -11,7 +11,11 @@ type DummyUsersResponse = {
 
 export async function initializeClients(): Promise<CrmClient[]> {
   const initialized = await db.syncState.get('users')
-  if (initialized) return db.clients.toArray()
+  if (initialized) {
+    const highest = await db.clients.orderBy('id').last()
+    await ensureMinimumId('clients', highest?.id ?? 0)
+    return db.clients.toArray()
+  }
 
   const response = await fetch(API_URL)
   if (!response.ok) {
@@ -26,6 +30,8 @@ export async function initializeClients(): Promise<CrmClient[]> {
       initializedAt: new Date().toISOString(),
     })
   })
+  const highest = await db.clients.orderBy('id').last()
+  await ensureMinimumId('clients', highest?.id ?? 0)
 
   return db.clients.toArray()
 }
@@ -39,8 +45,7 @@ export function getClient(id: number): Promise<CrmClient | undefined> {
 }
 
 export async function addClient(client: Omit<CrmClient, 'id'>): Promise<CrmClient> {
-  const highestId = await db.clients.orderBy('id').last()
-  const created = { ...client, id: (highestId?.id ?? 0) + 1 }
+  const created = { ...client, id: await nextAvailableId('clients') }
   await db.clients.add(created)
   await addHistoryEntry('client', created.id, 'Client créé')
   window.dispatchEvent(new CustomEvent('hemle:clients-changed'))
@@ -55,7 +60,46 @@ export async function updateClient(client: CrmClient): Promise<CrmClient> {
 }
 
 export async function deleteClient(id: number): Promise<void> {
-  await db.clients.delete(id)
-  await addHistoryEntry('client', id, 'Client supprimé')
+  const activeOpportunities = await db.opportunities
+    .where('clientId')
+    .equals(id)
+    .filter((opportunity) => opportunity.status !== 'Gagné' && opportunity.status !== 'Perdu')
+    .toArray()
+
+  if (activeOpportunities.length > 0) {
+    throw new Error(
+      `Suppression impossible : ${activeOpportunities.length} opportunité${activeOpportunities.length > 1 ? 's sont' : ' est'} encore active${activeOpportunities.length > 1 ? 's' : ''}.`,
+    )
+  }
+
+  await db.transaction(
+    'rw',
+    db.clients,
+    db.opportunities,
+    db.quotes,
+    db.tasks,
+    db.history,
+    async () => {
+      await db.clients.delete(id)
+      const terminalOpportunities = await db.opportunities
+        .where('clientId')
+        .equals(id)
+        .toArray()
+      await Promise.all(
+        terminalOpportunities.map((opportunity) =>
+          db.opportunities.put({ ...opportunity, clientId: 0 }),
+        ),
+      )
+      const quotes = await db.quotes.where('clientId').equals(id).toArray()
+      await Promise.all(
+        quotes.map((quote) => db.quotes.put({ ...quote, clientId: 0 })),
+      )
+      const tasks = await db.tasks.where('clientId').equals(id).toArray()
+      await Promise.all(
+        tasks.map((task) => db.tasks.put({ ...task, clientId: undefined })),
+      )
+      await addHistoryEntry('client', id, 'Client supprimé')
+    },
+  )
   window.dispatchEvent(new CustomEvent('hemle:clients-changed'))
 }

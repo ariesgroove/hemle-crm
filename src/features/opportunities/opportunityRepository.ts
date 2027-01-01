@@ -1,4 +1,4 @@
-import { db } from '../../lib/db'
+import { db, ensureMinimumId, nextAvailableId } from '../../lib/db'
 import { getClient, initializeClients } from '../clients/clientRepository'
 import type { Opportunity, OpportunityHistory, OpportunityStatus } from './types'
 import { addHistoryEntry } from '../history/historyRepository'
@@ -36,7 +36,11 @@ export function addHistory(
 export async function initializeOpportunities(): Promise<Opportunity[]> {
   await initializeClients()
   const initialized = await db.syncState.get('opportunities')
-  if (initialized) return db.opportunities.toArray()
+  if (initialized) {
+    const highest = await db.opportunities.orderBy('id').last()
+    await ensureMinimumId('opportunities', highest?.id ?? 0)
+    return db.opportunities.toArray()
+  }
 
   const response = await fetch('https://dummyjson.com/carts?limit=30')
   if (!response.ok) throw new Error(`Chargement impossible (${response.status}).`)
@@ -81,6 +85,8 @@ export async function initializeOpportunities(): Promise<Opportunity[]> {
       initializedAt: new Date().toISOString(),
     })
   })
+  const highest = await db.opportunities.orderBy('id').last()
+  await ensureMinimumId('opportunities', highest?.id ?? 0)
   return db.opportunities.toArray()
 }
 
@@ -99,11 +105,10 @@ export function getOpportunitiesByClient(clientId: number): Promise<Opportunity[
 export async function addOpportunity(
   values: Omit<Opportunity, 'id' | 'history' | 'createdAt' | 'updatedAt'>,
 ): Promise<Opportunity> {
-  const existing = await db.opportunities.orderBy('id').last()
   const now = new Date().toISOString()
   const opportunity: Opportunity = {
     ...values,
-    id: (existing?.id ?? 1000) + 1,
+    id: await nextAvailableId('opportunities'),
     createdAt: now,
     updatedAt: now,
     history: [{
@@ -123,6 +128,15 @@ export async function updateOpportunity(
   action: string,
   author = 'Utilisateur',
 ): Promise<Opportunity> {
+  const stored = await db.opportunities.get(opportunity.id)
+  if (
+    stored
+    && (stored.status === 'Gagné' || stored.status === 'Perdu')
+    && opportunity.status !== stored.status
+    && !action.toLocaleLowerCase().includes('réouverte')
+  ) {
+    throw new Error('Une opportunité Gagné ou Perdu doit être rouverte avant tout changement d’état.')
+  }
   const updated: Opportunity = {
     ...opportunity,
     updatedAt: new Date().toISOString(),

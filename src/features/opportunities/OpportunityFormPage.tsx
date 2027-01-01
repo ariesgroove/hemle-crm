@@ -39,6 +39,7 @@ export function OpportunityFormPage() {
   const [loadStatus, setLoadStatus] = useState<'loading' | 'ready' | 'missing'>(
     opportunityId ? 'loading' : 'ready',
   )
+  const [terminalStatus, setTerminalStatus] = useState<OpportunityStatus | null>(null)
 
   const {
     register,
@@ -81,6 +82,11 @@ export function OpportunityFormPage() {
           owner: opportunity.owner,
           notes: opportunity.notes,
         })
+        setTerminalStatus(
+          opportunity.status === 'Gagné' || opportunity.status === 'Perdu'
+            ? opportunity.status
+            : null,
+        )
         setLoadStatus('ready')
       }
     }
@@ -209,7 +215,13 @@ export function OpportunityFormPage() {
         <label>État
           <select {...register('status')}>
             {OPPORTUNITY_STATUSES.map((status) => (
-              <option key={status} value={status}>{status}</option>
+              <option
+                key={status}
+                value={status}
+                disabled={Boolean(terminalStatus) && status !== terminalStatus}
+              >
+                {status}
+              </option>
             ))}
           </select>
         </label>

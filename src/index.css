@@ -1192,6 +1192,19 @@ th {
   font-size: .85rem;
 }
 
+.client-delete-blocker {
+  padding: 1rem;
+  background: #fff4f4;
+  border: 1px solid #eccaca;
+  border-radius: .65rem;
+  color: #7d2525;
+}
+
+.client-delete-blocker ul {
+  margin: .5rem 0 0;
+  padding-left: 1.25rem;
+}
+
 .column-config-button {
   background: transparent;
   color: var(--vert);
@@ -1296,6 +1309,42 @@ th {
   border: 1px solid #dde5e1;
   border-radius: .55rem;
   color: var(--vert);
+}
+
+.bulk-actions-toolbar {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  padding: .75rem 1rem;
+  background: #edf5f1;
+  border: 1px solid #dde5e1;
+  border-radius: .65rem;
+}
+
+.bulk-actions-toolbar strong {
+  margin-right: auto;
+}
+
+.bulk-action-report {
+  display: grid;
+  gap: .65rem;
+  margin: 1rem 0;
+  padding: .75rem 1rem;
+  background: #f8faf9;
+  border: 1px solid #dde5e1;
+  border-radius: .65rem;
+}
+
+.bulk-action-report p {
+  margin: 0;
+  color: var(--vert);
+}
+
+.bulk-action-report ul {
+  margin: .35rem 0;
+  padding-left: 1.25rem;
 }
 
 .media-manager,

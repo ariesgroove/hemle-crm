@@ -8,6 +8,7 @@ import {
   weightedValue,
 } from './opportunityRepository'
 import { OPPORTUNITY_STATUSES, type Opportunity, type OpportunityStatus } from './types'
+import { CsvExportModal, type CsvColumn } from '../../components/CsvExportModal'
 
 export function PipelinePage() {
   const [searchParams] = useSearchParams()
@@ -16,6 +17,7 @@ export function PipelinePage() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
   const [draggedId, setDraggedId] = useState<number | null>(null)
+  const [exportOpen, setExportOpen] = useState(false)
 
   async function loadPipeline() {
     try {
@@ -122,6 +124,21 @@ export function PipelinePage() {
           <p>{error}</p>
           <button type="button" onClick={retryLoadPipeline}>Réessayer</button>
         </div>
+        <CsvExportModal
+          open={exportOpen}
+          scopeLabel="Toutes les opportunités du pipeline"
+          rows={opportunities}
+          columns={[
+            { key: 'title', label: 'Titre', getValue: (opportunity) => opportunity.title },
+            { key: 'status', label: 'État', getValue: (opportunity) => opportunity.status },
+            { key: 'amount', label: 'Montant', getValue: (opportunity) => opportunity.amount },
+            { key: 'probability', label: 'Probabilité', getValue: (opportunity) => opportunity.probability },
+            { key: 'weighted', label: 'Valeur pondérée', getValue: (opportunity) => weightedValue(opportunity) },
+            { key: 'dueDate', label: 'Échéance', getValue: (opportunity) => opportunity.dueDate },
+          ] satisfies CsvColumn<Opportunity>[]}
+          fileName="opportunites-hemle.csv"
+          onClose={() => setExportOpen(false)}
+        />
       </main>
     )
   }
@@ -139,6 +156,9 @@ export function PipelinePage() {
         >
           Nouvelle opportunité
         </Link>
+        <button type="button" className="secondary" onClick={() => setExportOpen(true)}>
+          Exporter CSV
+        </button>
       </header>
 
       {error && <p className="error" role="alert">{error}</p>}

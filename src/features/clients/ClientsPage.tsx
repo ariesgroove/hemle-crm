@@ -3,12 +3,25 @@ import { Link, useSearchParams } from 'react-router'
 import { DataTable, type DataTableColumn } from '../../components/DataTable'
 import { getClients, initializeClients } from './clientRepository'
 import type { CrmClient } from './types'
+import { useAuth } from '../auth/authStore'
+import { deleteClient, updateClient } from './clientRepository'
+import { CsvExportModal, type CsvColumn } from '../../components/CsvExportModal'
+import { BulkActionReport, type BulkFailure } from '../../components/BulkActionReport'
 
 export function ClientsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const user = useAuth((state) => state.user)
   const [clients, setClients] = useState<CrmClient[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
+  const [selected, setSelected] = useState<Array<string | number>>([])
+  const [allSelected, setAllSelected] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [bulkSuccess, setBulkSuccess] = useState(0)
+  const [bulkFailures, setBulkFailures] = useState<BulkFailure[]>([])
+  const [bulkBlocked, setBulkBlocked] = useState<BulkFailure[]>([])
+  const [retryAction, setRetryAction] = useState<'assign' | 'delete' | null>(null)
+  const [retryIds, setRetryIds] = useState<number[]>([])
 
   const search = searchParams.get('q') ?? ''
   const sortKey = searchParams.get('sort') ?? 'lastName'
@@ -73,6 +86,115 @@ export function ClientsPage() {
       cancelled = true
     }
   }, [])
+
+  const filteredRows = useMemo(() => {
+    const normalized = search.trim().toLocaleLowerCase()
+    if (!normalized) return clients
+    return clients.filter((client) =>
+      [
+        client.firstName,
+        client.lastName,
+        client.email,
+        client.phone,
+        client.company.name,
+        client.company.title,
+        client.address.city,
+      ].join(' ').toLocaleLowerCase().includes(normalized),
+    )
+  }, [clients, search])
+
+  const exportRows = useMemo(
+    () => allSelected
+      ? filteredRows
+      : selected.length > 0
+        ? clients.filter((client) => selected.includes(client.id))
+        : filteredRows,
+    [allSelected, clients, filteredRows, selected],
+  )
+
+  const selectedClients = useMemo(
+    () =>
+      allSelected
+        ? filteredRows
+        : clients.filter((client) => selected.includes(client.id)),
+    [allSelected, clients, filteredRows, selected],
+  )
+
+  async function runClientBulk(action: 'assign' | 'delete', retryIds?: number[]) {
+    if (selectedClients.length === 0 && !retryIds) return
+    const targets = retryIds
+      ? clients.filter((client) => retryIds.includes(client.id))
+      : selectedClients
+
+    if (action === 'delete' && user?.role !== 'admin') {
+      setBulkBlocked(targets.map((client) => ({
+        id: client.id,
+        label: `${client.firstName} ${client.lastName}`,
+        reason: 'Suppression réservée à l’administrateur.',
+      })))
+      setBulkFailures([])
+      setBulkSuccess(0)
+      setRetryAction(null)
+      return
+    }
+
+    let companyName = ''
+    if (action === 'assign') {
+      companyName = window.prompt(
+        `Changer l’entreprise de ${targets.length} client${targets.length > 1 ? 's' : ''} :`,
+        '',
+      )?.trim() ?? ''
+      if (!companyName) return
+      if (!window.confirm(`Changer l’entreprise de ${targets.length} client${targets.length > 1 ? 's' : ''} en « ${companyName} » ?`)) return
+    } else if (
+      !window.confirm(`Supprimer ${targets.length} client${targets.length > 1 ? 's' : ''} ? Les clients liés à une opportunité active seront bloqués.`)
+    ) {
+      return
+    }
+
+    const failures: BulkFailure[] = []
+    const blocked: BulkFailure[] = []
+    let successes = 0
+
+    for (const client of targets) {
+      try {
+        if (action === 'assign') {
+          await updateClient({
+            ...client,
+            company: { ...client.company, name: companyName },
+          })
+          successes += 1
+        } else {
+          await deleteClient(client.id)
+          successes += 1
+        }
+      } catch (caught) {
+        const reason = caught instanceof Error ? caught.message : 'Échec de l’opération.'
+        if (reason.toLocaleLowerCase().includes('opportunité')) {
+          blocked.push({
+            id: client.id,
+            label: `${client.firstName} ${client.lastName}`,
+            reason,
+          })
+        } else {
+          failures.push({
+            id: client.id,
+            label: `${client.firstName} ${client.lastName}`,
+            reason,
+          })
+        }
+      }
+    }
+
+    setBulkSuccess(successes)
+    setBulkFailures(failures)
+    setBulkBlocked(blocked)
+    setRetryAction(failures.length > 0 ? action : null)
+    setRetryIds(failures.map((item) => Number(item.id)))
+    if (successes > 0) setClients(await getClients())
+    setSelected([])
+    setAllSelected(false)
+  }
 
   const columns = useMemo<DataTableColumn<CrmClient>[]>(
     () => [
@@ -160,6 +282,55 @@ export function ClientsPage() {
         </Link>
       </header>
 
+      {(selectedClients.length > 0 || allSelected) && (
+        <div className="bulk-actions-toolbar" aria-live="polite">
+          <strong>
+            {selectedClients.length} client{selectedClients.length > 1 ? 's sélectionnés' : ' sélectionné'}
+          </strong>
+          <button type="button" onClick={() => void runClientBulk('assign')}>
+            Affecter une entreprise
+          </button>
+          {user?.role === 'admin' && (
+            <button type="button" className="danger-button" onClick={() => void runClientBulk('delete')}>
+              Supprimer
+            </button>
+          )}
+          <button type="button" className="secondary" onClick={() => setExportOpen(true)}>
+            Exporter CSV
+          </button>
+        </div>
+      )}
+
+      <BulkActionReport
+        successCount={bulkSuccess}
+        failures={bulkFailures}
+        blocked={bulkBlocked}
+        onRetryFailures={() => {
+          if (retryAction) void runClientBulk(retryAction, retryIds)
+        }}
+      />
+
+      <CsvExportModal
+        open={exportOpen}
+        scopeLabel={
+          allSelected
+            ? 'Tous les résultats filtrés'
+            : selected.length > 0
+              ? 'Sélection de clients'
+              : 'Résultats filtrés'
+        }
+        rows={exportRows}
+        columns={[
+          { key: 'name', label: 'Nom', getValue: (client) => `${client.firstName} ${client.lastName}` },
+          { key: 'email', label: 'Email', getValue: (client) => client.email },
+          { key: 'phone', label: 'Téléphone', getValue: (client) => client.phone },
+          { key: 'company', label: 'Entreprise', getValue: (client) => client.company.name },
+          { key: 'city', label: 'Ville', getValue: (client) => client.address.city },
+        ] satisfies CsvColumn<CrmClient>[]}
+        fileName="clients-hemle.csv"
+        onClose={() => setExportOpen(false)}
+      />
+
       <DataTable
         rows={clients}
         tableKey="clients"
@@ -186,6 +357,16 @@ export function ClientsPage() {
         }
         onPageChange={(nextPage) => updateParams({ page: String(nextPage) })}
         onPageSizeChange={(size) => updateParams({ size: String(size) }, true)}
+        selectable
+        selectedIds={selected}
+        getRowId={(client) => client.id}
+        onSelectionChange={setSelected}
+        allRowIds={filteredRows.map((client) => client.id)}
+        allSelected={allSelected}
+        onAllSelectedChange={(selectedAll) => {
+          setAllSelected(selectedAll)
+          setSelected(selectedAll ? filteredRows.map((client) => client.id) : [])
+        }}
         emptyTitle="Aucun client"
         emptyDescription="Chargez les données ou ajoutez un client."
       />

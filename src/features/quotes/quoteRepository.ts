@@ -1,4 +1,4 @@
-import { db } from '../../lib/db'
+import { db, ensureMinimumId, nextAvailableId } from '../../lib/db'
 import { getClient, initializeClients } from '../clients/clientRepository'
 import type { Quote, QuoteLine } from './types'
 import { addHistoryEntry } from '../history/historyRepository'
@@ -36,7 +36,11 @@ export function quoteTotals(lines: QuoteLine[]) {
 export async function initializeQuotes(): Promise<Quote[]> {
   await initializeClients()
   const initialized = await db.syncState.get('quotes')
-  if (initialized) return db.quotes.toArray()
+  if (initialized) {
+    const highest = await db.quotes.orderBy('id').last()
+    await ensureMinimumId('quotes', highest?.id ?? 0)
+    return db.quotes.toArray()
+  }
 
   const response = await fetch('https://dummyjson.com/carts?limit=30')
   if (!response.ok) throw new Error(`Chargement impossible (${response.status}).`)
@@ -75,6 +79,8 @@ export async function initializeQuotes(): Promise<Quote[]> {
       initializedAt: nowIso(),
     })
   })
+  const highest = await db.quotes.orderBy('id').last()
+  await ensureMinimumId('quotes', highest?.id ?? 0)
   return db.quotes.toArray()
 }
 
@@ -123,8 +129,7 @@ export async function addQuoteLineToDraft(
     return updated
   }
 
-  const highest = await db.quotes.orderBy('id').last()
-  const id = (highest?.id ?? 100) + 1
+  const id = await nextAvailableId('quotes')
   const now = new Date()
   const validUntil = new Date(now)
   validUntil.setDate(validUntil.getDate() + 30)

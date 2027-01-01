@@ -18,6 +18,9 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from './types'
+import { DataTable, type DataTableColumn } from '../../components/DataTable'
+import { CsvExportModal, type CsvColumn } from '../../components/CsvExportModal'
+import { BulkActionReport, type BulkFailure } from '../../components/BulkActionReport'
 
 const taskSchema = z.object({
   title: z.string().trim().min(2, 'Le titre est obligatoire.'),
@@ -54,12 +57,25 @@ export function TasksPage() {
     opportunityId: '',
   })
   const [defaultMonth] = useState(() => new Date().toISOString().slice(0, 7))
+  const [selected, setSelected] = useState<Array<string | number>>([])
+  const [allSelected, setAllSelected] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [bulkSuccess, setBulkSuccess] = useState(0)
+  const [bulkFailures, setBulkFailures] = useState<BulkFailure[]>([])
+  const [bulkBlocked, setBulkBlocked] = useState<BulkFailure[]>([])
+  const [retryIds, setRetryIds] = useState<number[]>([])
+  const [retryAction, setRetryAction] = useState<'status' | 'assign' | 'complete' | null>(null)
 
   const view = searchParams.get('view') ?? 'list'
   const priority = searchParams.get('priority') ?? ''
   const taskStatus = searchParams.get('status') ?? ''
   const owner = searchParams.get('owner') ?? ''
   const month = searchParams.get('month') ?? defaultMonth
+  const search = searchParams.get('q') ?? ''
+  const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
+  const pageSize = [10, 20, 50].includes(Number(searchParams.get('size')))
+    ? Number(searchParams.get('size'))
+    : 10
 
   function updateParams(updates: Record<string, string | null>) {
     setSearchParams((current) => {
@@ -120,10 +136,150 @@ export function TasksPage() {
       if (priority && task.priority !== priority) return false
       if (taskStatus && task.status !== taskStatus) return false
       if (owner && task.owner !== owner) return false
+      if (search) {
+        const normalized = search.toLocaleLowerCase()
+        if (![
+          task.title,
+          task.owner,
+          task.priority,
+          task.status,
+        ].join(' ').toLocaleLowerCase().includes(normalized)) return false
+      }
       return true
     }),
-    [owner, priority, taskStatus, tasks],
+    [owner, priority, search, taskStatus, tasks],
   )
+
+  const selectedTasks = useMemo(
+    () =>
+      allSelected
+        ? filtered
+        : tasks.filter((task) => selected.includes(task.id)),
+    [allSelected, filtered, selected, tasks],
+  )
+
+  const taskColumns = useMemo<DataTableColumn<Task>[]>(
+    () => [
+      {
+        key: 'title',
+        label: 'Tâche',
+        sortable: true,
+        getSortValue: (task) => task.title,
+        render: (task) => (
+          <div>
+            <strong>{task.title}</strong>
+            <small>{task.completed ? 'Terminée' : task.status}</small>
+          </div>
+        ),
+      },
+      {
+        key: 'dueDate',
+        label: 'Échéance',
+        sortable: true,
+        getSortValue: (task) => task.dueDate,
+        render: (task) => new Date(`${task.dueDate}T00:00:00`).toLocaleDateString('fr-FR'),
+      },
+      {
+        key: 'owner',
+        label: 'Responsable',
+        sortable: true,
+        getSortValue: (task) => task.owner,
+        render: (task) => task.owner,
+      },
+      {
+        key: 'priority',
+        label: 'Priorité',
+        sortable: true,
+        getSortValue: (task) => task.priority,
+        render: (task) => task.priority,
+      },
+      {
+        key: 'status',
+        label: 'État',
+        sortable: true,
+        getSortValue: (task) => task.status,
+        render: (task) => task.status,
+      },
+    ],
+    [],
+  )
+
+  async function runTaskBulk(
+    action: 'status' | 'assign' | 'complete',
+    failureIds?: number[],
+  ) {
+    const targets = failureIds
+      ? tasks.filter((task) => failureIds.includes(task.id))
+      : selectedTasks
+    if (targets.length === 0) return
+
+    let value = ''
+    if (action === 'status') {
+      value = window.prompt(
+        `Changer l’état de ${targets.length} tâche${targets.length > 1 ? 's' : ''} (À faire, En cours, Terminée) :`,
+        'En cours',
+      )?.trim() ?? ''
+      if (!TASK_STATUSES.includes(value as TaskStatus)) {
+        setBulkBlocked(targets.map((task) => ({
+          id: task.id,
+          label: task.title,
+          reason: 'État invalide.',
+        })))
+        setBulkFailures([])
+        setBulkSuccess(0)
+        return
+      }
+    } else if (action === 'assign') {
+      value = window.prompt(
+        `Affecter ${targets.length} tâche${targets.length > 1 ? 's' : ''} à :`,
+        'Commercial',
+      )?.trim() ?? ''
+      if (!value) return
+    }
+
+    if (!window.confirm(
+      `${action === 'complete' ? 'Accomplir' : action === 'assign' ? 'Affecter' : 'Changer l’état de'} ${targets.length} tâche${targets.length > 1 ? 's' : ''} ?`,
+    )) return
+
+    const successes: Task[] = []
+    const failures: BulkFailure[] = []
+    const blocked: BulkFailure[] = []
+
+    for (const task of targets) {
+      try {
+        let updated: Task
+        if (action === 'status') {
+          updated = await saveTask({
+            ...task,
+            status: value as TaskStatus,
+            completed: value === 'Terminée',
+          })
+        } else if (action === 'assign') {
+          updated = await saveTask({ ...task, owner: value })
+        } else {
+          updated = await setTaskCompleted(task, true)
+        }
+        successes.push(updated)
+      } catch (caught) {
+        failures.push({
+          id: task.id,
+          label: task.title,
+          reason: caught instanceof Error ? caught.message : 'Échec de l’opération.',
+        })
+      }
+    }
+
+    setTasks((current) =>
+      current.map((task) => successes.find((item) => item.id === task.id) ?? task),
+    )
+    setBulkSuccess(successes.length)
+    setBulkFailures(failures)
+    setBulkBlocked(blocked)
+    setRetryIds(failures.map((item) => Number(item.id)))
+    setRetryAction(failures.length > 0 ? action : null)
+    setSelected([])
+    setAllSelected(false)
+  }
 
   function openCreate() {
     setEditing(null)
@@ -227,11 +383,6 @@ export function TasksPage() {
     }
   }
 
-  async function toggleCompleted(task: Task) {
-    const updated = await setTaskCompleted(task, !task.completed)
-    setTasks((current) => current.map((item) => item.id === updated.id ? updated : item))
-  }
-
   const monthDate = new Date(`${month}-01T00:00:00`)
   const calendarDays = useMemo(() => {
     const date = new Date(`${month}-01T00:00:00`)
@@ -318,7 +469,25 @@ export function TasksPage() {
             {owners.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
+        {(selectedTasks.length > 0 || allSelected) && (
+          <div className="bulk-actions" aria-live="polite">
+            <strong>{selectedTasks.length} tâche{selectedTasks.length > 1 ? 's sélectionnées' : ' sélectionnée'}</strong>
+            <button type="button" onClick={() => void runTaskBulk('status')}>Changer l’état</button>
+            <button type="button" onClick={() => void runTaskBulk('assign')}>Affecter</button>
+            <button type="button" onClick={() => void runTaskBulk('complete')}>Accomplir</button>
+          </div>
+        )}
+        <button type="button" className="secondary" onClick={() => setExportOpen(true)}>Exporter CSV</button>
       </div>
+
+      <BulkActionReport
+        successCount={bulkSuccess}
+        failures={bulkFailures}
+        blocked={bulkBlocked}
+        onRetryFailures={() => {
+          if (retryAction) void runTaskBulk(retryAction, retryIds)
+        }}
+      />
 
       {view === 'calendar' ? (
         <section className="task-calendar" aria-label="Calendrier des tâches">
@@ -355,43 +524,63 @@ export function TasksPage() {
           </div>
         </section>
       ) : (
-        <section className="task-list" aria-label="Liste des tâches">
-          {filtered.length === 0 ? (
-            <div className="table-state">
-              <h2>Aucune tâche</h2>
-              <p>Modifiez les filtres ou créez une tâche.</p>
-            </div>
-          ) : (
-            filtered.map((task) => {
-              const client = clients.find((item) => item.id === task.clientId)
-              const opportunity = opportunities.find((item) => item.id === task.opportunityId)
-              return (
-                <article className={task.completed ? 'task-row completed' : 'task-row'} key={task.id}>
-                  <input
-                    type="checkbox"
-                    checked={task.completed}
-                    aria-label={`Accomplir ${task.title}`}
-                    onChange={() => void toggleCompleted(task)}
-                  />
-                  <div>
-                    <h2>{task.title}</h2>
-                    <p>
-                      Échéance : <time dateTime={task.dueDate}>{new Date(`${task.dueDate}T00:00:00`).toLocaleDateString('fr-FR')}</time>
-                      {' · '}Responsable : {task.owner}
-                    </p>
-                    <p>
-                      Priorité : {task.priority} · État : {task.status}
-                      {client && <> · <a href={`/clients/${client.id}`}>Client : {client.firstName} {client.lastName}</a></>}
-                      {opportunity && <> · <a href={`/opportunites/${opportunity.id}`}>Opportunité : {opportunity.title}</a></>}
-                    </p>
-                  </div>
-                  <button type="button" className="secondary" onClick={() => openEdit(task)}>Modifier</button>
-                </article>
-              )
-            })
-          )}
-        </section>
+        <DataTable
+          rows={filtered}
+          tableKey="tasks"
+          columns={taskColumns}
+          search={search}
+          sortKey="dueDate"
+          sortDirection="asc"
+          page={page}
+          pageSize={pageSize}
+          getSearchText={(task) =>
+            [task.title, task.owner, task.priority, task.status].join(' ')
+          }
+          onSearchChange={(value) => updateParams({ q: value || null })}
+          onSortChange={() => undefined}
+          onPageChange={(nextPage) => updateParams({ page: String(nextPage) })}
+          onPageSizeChange={(size) => updateParams({ size: String(size) })}
+          selectable
+          selectedIds={selected}
+          getRowId={(task) => task.id}
+          onSelectionChange={setSelected}
+          allRowIds={filtered.map((task) => task.id)}
+          allSelected={allSelected}
+          onAllSelectedChange={(selectedAll) => {
+            setAllSelected(selectedAll)
+            setSelected(selectedAll ? filtered.map((task) => task.id) : [])
+          }}
+          emptyTitle="Aucune tâche"
+          emptyDescription="Modifiez les filtres ou créez une tâche."
+        />
       )}
+
+      <CsvExportModal
+        open={exportOpen}
+        scopeLabel={
+          allSelected
+            ? 'Tous les résultats filtrés'
+            : selected.length > 0
+              ? 'Sélection de tâches'
+              : 'Résultats filtrés'
+        }
+        rows={
+          allSelected
+            ? filtered
+            : selected.length > 0
+              ? tasks.filter((task) => selected.includes(task.id))
+              : filtered
+        }
+        columns={[
+          { key: 'title', label: 'Titre', getValue: (task) => task.title },
+          { key: 'dueDate', label: 'Échéance', getValue: (task) => task.dueDate },
+          { key: 'owner', label: 'Responsable', getValue: (task) => task.owner },
+          { key: 'priority', label: 'Priorité', getValue: (task) => task.priority },
+          { key: 'status', label: 'État', getValue: (task) => task.status },
+        ] satisfies CsvColumn<Task>[]}
+        fileName="taches-hemle.csv"
+        onClose={() => setExportOpen(false)}
+      />
 
       {formOpen && (
         <div className="modal-backdrop" role="presentation" onMouseDown={() => setFormOpen(false)}>

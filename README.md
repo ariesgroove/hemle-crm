@@ -1,5 +1,10 @@
 # HEMLÉ CRM
 
+## Liens
+
+- Application déployée : https://hemle-crm.vercel.app
+- Dépôt GitHub : https://github.com/ariesgroove/hemle-crm
+
 HEMLÉ est un CRM fictif développé avec React 19 et TypeScript dans le cadre du projet d’examen React 2026–2027.
 
 ## Lancement

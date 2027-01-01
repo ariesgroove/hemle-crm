@@ -30,6 +30,9 @@ export function ClientDetailPage() {
   const backUrl = returnQuery ? `/clients?${returnQuery}` : '/clients'
   const numericId = Number(id)
   const invalidId = !Number.isInteger(numericId) || numericId < 1
+  const activeOpportunities = opportunities.filter(
+    (opportunity) => opportunity.status !== 'Gagné' && opportunity.status !== 'Perdu',
+  )
 
   useEffect(() => {
     const clientId = Number(id)
@@ -55,14 +58,20 @@ export function ClientDetailPage() {
 
   async function handleDelete() {
     if (!client || user?.role !== 'admin') return
+    if (activeOpportunities.length > 0) {
+      setError(
+        `Suppression impossible : ${activeOpportunities.length} opportunité${activeOpportunities.length > 1 ? 's sont' : ' est'} encore active${activeOpportunities.length > 1 ? 's' : ''}.`
+      )
+      return
+    }
     if (!window.confirm(`Supprimer définitivement ${client.firstName} ${client.lastName} ?`)) return
     setDeleting(true)
     setError('')
     try {
       await deleteClient(client.id)
       navigate(backUrl)
-    } catch {
-      setError('La suppression a échoué. Réessayez.')
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'La suppression a échoué. Réessayez.')
       setDeleting(false)
     }
   }
@@ -117,6 +126,20 @@ export function ClientDetailPage() {
       </header>
 
       {error && <p className="error" role="alert">{error}</p>}
+      {activeOpportunities.length > 0 && (
+        <aside className="client-delete-blocker" role="alert">
+          <strong>Opportunités à résoudre avant suppression</strong>
+          <ul>
+            {activeOpportunities.map((opportunity) => (
+              <li key={opportunity.id}>
+                <Link to={`/opportunites/${opportunity.id}`}>
+                  {opportunity.title} — {opportunity.status}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
 
       <section className="client-detail-card">
         <img src={client.image} alt={`Avatar de ${client.firstName} ${client.lastName}`} />

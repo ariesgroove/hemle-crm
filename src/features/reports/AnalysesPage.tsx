@@ -5,12 +5,7 @@ import { initializeOpportunities, weightedValue } from '../opportunities/opportu
 import { OPPORTUNITY_STATUSES, type Opportunity } from '../opportunities/types'
 import { initializeTasks, getTasks } from '../tasks/taskRepository'
 import type { Task } from '../tasks/types'
-
-function escapeCsv(value: string | number): string {
-  let text = String(value)
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`
-  return `"${text.replace(/"/g, '""')}"`
-}
+import { CsvExportModal, type CsvColumn } from '../../components/CsvExportModal'
 
 export function AnalysesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -20,6 +15,7 @@ export function AnalysesPage() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
   const [referenceNow] = useState(() => new Date())
+  const [exportOpen, setExportOpen] = useState(false)
   const period = searchParams.get('period') ?? 'all'
 
   function updatePeriod(value: string) {
@@ -79,25 +75,20 @@ export function AnalysesPage() {
   const pipelineValue = filtered.reduce((sum, opportunity) => sum + weightedValue(opportunity), 0)
   const today = referenceNow.toISOString().slice(0, 10)
   const overdueTasks = tasks.filter((task) => !task.completed && task.dueDate < today)
+  const reportRows = [
+    { indicateur: 'Opportunités', valeur: totalCount },
+    { indicateur: 'Valeur pondérée', valeur: pipelineValue },
+    { indicateur: 'Taux de conversion (%)', valeur: conversionRate.toFixed(2) },
+    { indicateur: 'Tâches en retard', valeur: overdueTasks.length },
+    ...distribution.map((item) => ({
+      indicateur: `Opportunités ${item.status}`,
+      valeur: item.count,
+    })),
+  ]
 
   function exportReport() {
     if (user?.role !== 'admin') return
-    const rows = [
-      ['Indicateur', 'Valeur'],
-      ['Opportunités', totalCount],
-      ['Valeur pondérée', pipelineValue],
-      ['Taux de conversion (%)', conversionRate.toFixed(2)],
-      ['Tâches en retard', overdueTasks.length],
-      ...distribution.map((item) => [`Opportunités ${item.status}`, item.count]),
-    ]
-    const csv = rows.map((row) => row.map((value) => escapeCsv(value)).join(',')).join('\r\n')
-    const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `rapport-hemlé-${period}.csv`
-    link.click()
-    URL.revokeObjectURL(url)
+    setExportOpen(true)
   }
 
   if (status === 'loading') {
@@ -117,6 +108,17 @@ export function AnalysesPage() {
           <p>{error}</p>
           <button type="button" onClick={() => window.location.reload()}>Réessayer</button>
         </div>
+        <CsvExportModal
+          open={exportOpen}
+          scopeLabel={`Rapport global — période ${period === 'all' ? 'Toutes' : period}`}
+          rows={reportRows}
+          columns={[
+            { key: 'indicateur', label: 'Indicateur', getValue: (row) => row.indicateur },
+            { key: 'valeur', label: 'Valeur', getValue: (row) => row.valeur },
+          ] satisfies CsvColumn<(typeof reportRows)[number]>[]}
+          fileName={`rapport-hemlé-${period}.csv`}
+          onClose={() => setExportOpen(false)}
+        />
       </main>
     )
   }
