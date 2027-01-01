@@ -13,15 +13,8 @@ import { ProductsPage } from './features/products/ProductsPage'
 import { QuotesPage } from './features/quotes/QuotesPage'
 import { QuoteDetailPage } from './features/quotes/QuoteDetailPage'
 import { TasksPage } from './features/tasks/TasksPage'
-
-function Dashboard() {
-  return (
-    <main>
-      <h1>Tableau de bord</h1>
-      <Link to="/administration">Page réservée à l'administrateur</Link>
-    </main>
-  )
-}
+import { DashboardPage } from './features/dashboard/DashboardPage'
+import { AnalysesPage } from './features/reports/AnalysesPage'
 
 function Message({ titre }: { titre: string }) {
   return (
@@ -58,12 +51,12 @@ export default function App() {
         <Route path="/" element={<Navigate to="/connexion" replace />} />
         <Route path="/connexion" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
-          <Route path="/tableau-de-bord" element={<Dashboard />} />
+          <Route path="/tableau-de-bord" element={<DashboardPage />} />
           <Route path="/clients" element={<ClientsPage />} />
           <Route path="/clients/nouveau" element={<ClientFormPage />} />
           <Route path="/clients/:id/modifier" element={<ClientEditRoute />} />
           <Route path="/clients/:id" element={<ClientDetailPage />} />
-          <Route path="/analyses" element={<TemporaryPage titre="Analyses" />} />
+          <Route path="/analyses" element={<AnalysesPage />} />
           <Route path="/entreprises" element={<CompaniesPage />} />
           <Route path="/entreprises/:id" element={<CompanyDetailPage />} />
           <Route path="/pipeline" element={<PipelinePage />} />
